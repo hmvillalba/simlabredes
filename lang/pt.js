@@ -552,6 +552,7 @@ window.I18N_DICTS.pt = {
 
     // Fase 3 · zona 4 — mensagens dinâmicas (toasts e diagnósticos):
     toast: {
+        fiberNeedsPorts: '{name} não tem porta de fibra para esta conexão: a fibra só liga switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet).',
         cableUpdated: 'Cabo atualizado: {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Cabo atualizado, mas com esta configuração não passa sinal.',
         cableReplaced: 'Cabo substituído: o enlace voltou a funcionar.',
@@ -576,6 +577,8 @@ window.I18N_DICTS.pt = {
         activitySolved: 'Atividade resolvida!'
     },
     cable: {
+        fiberHint: 'Fibra: só entre switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet). Os equipamentos em cinza não têm porta de fibra.',
+        newType: 'Tipo de cabo para os cabos novos',
         title: 'Propriedades do cabo',
         type: 'Tipo de cabo',
         shield: 'Blindagem',
@@ -601,7 +604,7 @@ window.I18N_DICTS.pt = {
         apply: 'Aplicar',
         cancel: 'Cancelar',
         remove: 'Remover cabo',
-        tooltip: '{type} · {len} m · {speed}',
+        tooltip: '{type} · {len} m · {speed} (clique duas vezes para alterar)',
         reasonCable: 'o cabo {type} só chega a {speed}',
         reasonNoise: 'a interferência reduz o cabo UTP a {speed}',
         reasonPort: 'a porta de {name} só chega a {speed}',

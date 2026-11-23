@@ -515,6 +515,7 @@ window.I18N_DICTS.fr = {
         cleared: 'Zone de travail nettoyée'
     },
     toast: {
+        fiberNeedsPorts: '{name} n’a pas de port fibre pour cette connexion : la fibre ne relie que des switches, des routeurs multi-réseaux, des serveurs et Internet (le routeur WiFi, seulement vers Internet).',
         cableUpdated: 'Câble mis à jour : {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Câble mis à jour, mais avec ces réglages aucun signal ne passe.',
         cableReplaced: 'Câble remplacé : la liaison fonctionne à nouveau.',
@@ -539,6 +540,8 @@ window.I18N_DICTS.fr = {
         activitySolved: 'Activité résolue !'
     },
     cable: {
+        fiberHint: 'Fibre : uniquement entre switches, routeurs multi-réseaux, serveurs et Internet (le routeur WiFi, seulement vers Internet). Les appareils grisés n’ont pas de port fibre.',
+        newType: 'Type de câble pour les nouveaux câbles',
         title: 'Propriétés du câble',
         type: 'Type de câble',
         shield: 'Blindage',
@@ -564,7 +567,7 @@ window.I18N_DICTS.fr = {
         apply: 'Appliquer',
         cancel: 'Annuler',
         remove: 'Supprimer le câble',
-        tooltip: '{type} · {len} m · {speed}',
+        tooltip: '{type} · {len} m · {speed} (double clic pour modifier)',
         reasonCable: 'le câble {type} ne dépasse pas {speed}',
         reasonNoise: 'les interférences limitent le câble UTP à {speed}',
         reasonPort: 'le port de {name} ne dépasse pas {speed}',

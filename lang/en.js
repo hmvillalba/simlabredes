@@ -553,6 +553,7 @@ window.I18N_DICTS.en = {
 
     // Fase 3 · zona 4 — mensajes dinámicos (toasts y diagnósticos):
     toast: {
+        fiberNeedsPorts: '{name} has no fiber port for this connection: fiber only links switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet).',
         cableUpdated: 'Cable updated: {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Cable updated, but with these settings no signal gets through.',
         cableReplaced: 'Cable replaced: the link works again.',
@@ -577,6 +578,8 @@ window.I18N_DICTS.en = {
         activitySolved: 'Activity solved!'
     },
     cable: {
+        fiberHint: 'Fiber: only between switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet). Greyed-out devices have no fiber port.',
+        newType: 'Cable type for new cables',
         title: 'Cable properties',
         type: 'Cable type',
         shield: 'Shielding',
@@ -602,7 +605,7 @@ window.I18N_DICTS.en = {
         apply: 'Apply',
         cancel: 'Cancel',
         remove: 'Remove cable',
-        tooltip: '{type} · {len} m · {speed}',
+        tooltip: '{type} · {len} m · {speed} (double-click to change)',
         reasonCable: 'the {type} cable only reaches {speed}',
         reasonNoise: 'interference reduces the UTP cable to {speed}',
         reasonPort: '{name}’s port only reaches {speed}',

@@ -21,6 +21,10 @@
     <style id="app-style">
         /* ---- Ventana del cable y botones de la pestaña Conexiones (no dependen de clases compiladas de Tailwind) ---- */
         .nsx-backdrop { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+        .nsx-select { background: #0f172a; border: 1px solid #334155; border-radius: .375rem; color: #cbd5e1; font-size: 11px; padding: .4rem .25rem; max-width: 118px; cursor: pointer; outline: none; }
+        .nsx-select:hover { background: #1e293b; }
+        body.light-mode .nsx-select { background: #fff; border-color: #cbd5e1; color: #334155; }
+        body.fiber-mode [data-fiber="0"] { opacity: .3; filter: grayscale(1); }
         .nsx-field { outline: none; }
         .nsx-field:focus { border-color: #0ea5e9; }
         .nsx-btn-primary { background: #059669; color: #fff; border: 0; cursor: pointer; transition: background .15s; }
@@ -354,6 +358,7 @@
                 <i class="fa-solid fa-plug"></i>
                 <span class="hidden lg:inline" data-i18n="header.toolCable">Conectar Cable</span>
             </button>
+            <select id="cable-type-select" onchange="setNewCableType(this.value)" title="Tipo de cable para los cables nuevos" data-i18n-title="cable.newType" class="nsx-select"></select>
             <button id="tool-delete-cable" onclick="setToolMode('delete-cable')" title="Eliminar Cable" data-i18n-title="header.toolDeleteCable"
                 class="tool-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-2 transition border border-slate-700 text-rose-400 hover:bg-rose-950/40 hover:border-rose-800">
                 <i class="fa-solid fa-scissors"></i>
@@ -1173,6 +1178,8 @@
             });
 
             const textEl = document.getElementById('cable-mode-text');
+            const fiberMode = mode === 'cable' && CABLE_TYPES[state.newCableType || DEFAULT_CABLE_TYPE].medium === 'fiber';
+            document.body.classList.toggle('fiber-mode', fiberMode);
 
             if (mode === 'select') {
                 const btn = document.getElementById('tool-select');
@@ -1186,7 +1193,8 @@
                     cableIndicator.classList.remove('hidden');
                     cableIndicator.className = "absolute top-4 left-1/2 -translate-x-1/2 bg-blue-600/90 text-white px-4 py-1.5 rounded-full text-xs font-semibold shadow-xl border border-blue-400 backdrop-blur-md z-30 flex items-center space-x-2";
                 }
-                if (textEl) textEl.textContent = I18N.t('canvas.cableMode');
+                if (textEl) textEl.textContent = fiberMode ? I18N.t('canvas.cableMode') + ' · ' + I18N.t('cable.fiberHint') : I18N.t('canvas.cableMode');
+                if (cableIndicator) { cableIndicator.style.width = 'max-content'; cableIndicator.style.maxWidth = 'min(90vw, 560px)'; cableIndicator.style.borderRadius = fiberMode ? '16px' : ''; }
             } else if (mode === 'delete-cable') {
                 const btn = document.getElementById('tool-delete-cable');
                 if (btn) btn.classList.add('active', 'border-rose-500', 'bg-rose-600/20', 'text-rose-300');
@@ -1308,6 +1316,7 @@
                 devEl.style.left = `${dev.x}px`;
                 devEl.style.top = `${dev.y}px`;
                 devEl.dataset.id = dev.id;
+                devEl.dataset.fiber = canEverFiber(dev) ? '1' : '0';
 
                 const statusColor = getDeviceStatusColor(dev);
                 const mis = lanMismatch(dev), warnTitle = mis ? lanWarnText(dev, mis) : '';
@@ -1418,6 +1427,10 @@
         // CABLE CONNECTIONS & SVG LOGIC
         function handleCableClick(deviceId) {
             if (!state.cableSourceId) {
+                const first = state.devices.find(d => d.id === deviceId), ct0 = state.newCableType || DEFAULT_CABLE_TYPE;
+                if (CABLE_TYPES[ct0].medium === 'fiber' && first && !canEverFiber(first)) {
+                    showToast(I18N.t('toast.fiberNeedsPorts', { name: first.name }), 'warning'); return;
+                }
                 state.cableSourceId = deviceId;
                 showToast(I18N.t('toast.cableSourceSelected'), "info");
             } else {
@@ -1441,11 +1454,14 @@
                 } else if (exists) {
                     showToast(I18N.t('toast.linkExists'), "warning");
                 } else {
-                    state.connections.push({
-                        from: state.cableSourceId,
-                        to: deviceId,
-                        type: 'ethernet'
-                    });
+                    const ct = state.newCableType || DEFAULT_CABLE_TYPE;
+                    const dA = state.devices.find(d => d.id === state.cableSourceId), dB = state.devices.find(d => d.id === deviceId);
+                    if (CABLE_TYPES[ct].medium === 'fiber' && !fiberLinkOk(dA, dB)) {
+                        showToast(I18N.t('toast.fiberNeedsPorts', { name: fiberBlocker(dA, dB).name }), 'warning');
+                        state.cableSourceId = null; setToolMode('select'); return;
+                    }
+                    state.connections.push(Object.assign({ from: state.cableSourceId, to: deviceId, type: 'ethernet' },
+                        ct !== DEFAULT_CABLE_TYPE ? { cable: { type: ct, length: DEFAULT_CABLE_LEN } } : {}));
                     showToast(I18N.t('toast.connectionOk'), "success");
                     reevaluateNetworkState();
                 }
@@ -2603,7 +2619,7 @@
 
         function connectWifi(devId, ssid) {
             const dev = state.devices.find(d => d.id == devId);
-            const router = state.devices.find(d => d.wifiSsid === ssid);
+            const router = state.devices.find(d => d.type === 'router' && d.wifiSsid === ssid); // solo un router WiFi es punto de acceso (todos los equipos traen el mismo SSID por defecto)
             if (!dev || !router) return;
             if (dev.wifiEnabled === false) { showToast(I18N.t('toast.wifiAdapterNeeded'), 'warning'); return; }
             const password = prompt(I18N.t('dev.wifi.prompt', { ssid: ssid }));
@@ -3122,7 +3138,12 @@
         const DEFAULT_CABLE_TYPE = 'cat5e', DEFAULT_CABLE_LEN = 5, WIFI_LINK_SPEED = 300;
         const FIBER_PORT_TYPES = ['switch', 'lrouter', 'cloud', 'dns', 'vpn']; // los demás equipos solo tienen puerto de cobre (RJ45)
         function hasFiberPort(d) { return !!d && FIBER_PORT_TYPES.includes(d.type); }
-        function portSpeed(d, medium) { if (!d) return 1000; if (d.type === 'cloud' || medium === 'fiber') return 10000; return d.type === 'tv' ? 100 : 1000; }
+        // El router WiFi (tipo router de ISP con ONT) tiene un puerto de fibra WAN, pero solo para conectarse a Internet.
+        function canFiber(d, other) { return hasFiberPort(d) || (!!d && d.type === 'router' && !!other && other.type === 'cloud'); }
+        function fiberLinkOk(a, b) { return canFiber(a, b) && canFiber(b, a); }
+        function fiberBlocker(a, b) { return !canFiber(a, b) ? a : b; }
+        function canEverFiber(d) { return hasFiberPort(d) || (!!d && d.type === 'router'); }
+        function portSpeed(d, medium) { if (!d) return 1000; if (d.type === 'cloud') return 10000; if (medium === 'fiber') return d.type === 'router' ? 1000 : 10000; return d.type === 'tv' ? 100 : 1000; }
         function fmtSpeed(m) { return m >= 1000 ? `${m / 1000} Gbps` : `${m} Mbps`; }
         function fmtSpeedShort(m) { return m >= 1000 ? `${m / 1000}G` : `${m}M`; }
         function cableSpec(raw) {
@@ -3140,7 +3161,7 @@
             const s = cableSpec(conn);
             if (s.T.medium === 'fiber') {
                 const a = state.devices.find(d => d.id === conn.from), b = state.devices.find(d => d.id === conn.to);
-                if (!hasFiberPort(a) || !hasFiberPort(b)) return 'noFiberPort';
+                if (!fiberLinkOk(a, b)) return 'noFiberPort';
             }
             return s.length > s.T.maxLen ? 'tooLong' : null;
         }
@@ -3191,7 +3212,7 @@
                 if (!c) continue;
                 if (c.broken) return { type: 'broken', a: dv(p[i]), b: dv(p[i + 1]) };
                 const dr = cableDownReason(c);
-                if (dr) { const sp = cableSpec(c); return { type: dr === 'tooLong' ? 'tooLong' : 'noFiberPort', a: dv(p[i]), b: dv(p[i + 1]), len: sp.length, max: sp.T.maxLen, cable: cableTypeLabel(sp), noPort: !hasFiberPort(dv(p[i])) ? dv(p[i]) : dv(p[i + 1]) }; }
+                if (dr) { const sp = cableSpec(c); return { type: dr === 'tooLong' ? 'tooLong' : 'noFiberPort', a: dv(p[i]), b: dv(p[i + 1]), len: sp.length, max: sp.T.maxLen, cable: cableTypeLabel(sp), noPort: fiberBlocker(dv(p[i]), dv(p[i + 1])) }; }
                 if (c.type === 'wifi') { const cl = [dv(c.from), dv(c.to)].find(isWifiClient); if (cl && cl.wifiEnabled === false) return { type: 'wifiOff', dev: cl }; }
             }
             return null;
@@ -4836,7 +4857,7 @@
             const conn = connBetween(fromId, toId); if (!conn || conn.type === 'wifi') return;
             closeCableModal(); cableModalEdit = { from: conn.from, to: conn.to };
             const a = state.devices.find(d => d.id === conn.from), b = state.devices.find(d => d.id === conn.to), s = cableSpec(conn);
-            const fiberOk = hasFiberPort(a) && hasFiberPort(b), noPort = !hasFiberPort(a) ? a : b;
+            const fiberOk = fiberLinkOk(a, b), noPort = fiberBlocker(a, b);
             const opts = Object.keys(CABLE_TYPES).map(k => {
                 const T = CABLE_TYPES[k], fiber = T.medium === 'fiber';
                 const name = fiber ? I18N.t(k === 'fiberMM' ? 'cable.fiberMM' : 'cable.fiberSM') : 'UTP/STP ' + T.label;
@@ -4888,7 +4909,7 @@
             if (!(d.length > 0)) warn.push(['rose', I18N.t('cable.invalidLen')]);
             if (li.reason === 'broken') warn.push(['rose', I18N.t('dev.conn.broken')]);
             if (li.reason === 'tooLong') warn.push(['rose', I18N.t('cable.warnTooLong', { len: li.spec.length, max: T.maxLen })]);
-            if (li.reason === 'noFiberPort') warn.push(['rose', I18N.t('cable.warnNoFiber', { name: (!hasFiberPort(li.a) ? li.a : li.b).name })]);
+            if (li.reason === 'noFiberPort') warn.push(['rose', I18N.t('cable.warnNoFiber', { name: fiberBlocker(li.a, li.b).name })]);
             if (li.noisy) warn.push(['amber', I18N.t('cable.warnNoise')]);
             if (li.spec.type === 'cat6' && li.spec.length > T.fastLen) warn.push(['amber', I18N.t('cable.warnFast', { len: T.fastLen })]);
             const limitTxt = li.down ? '' : li.limit === 'noise' ? I18N.t('cable.limitNoise') : li.limit === 'portA' || li.limit === 'portB' ? I18N.t('cable.limitPort', { name: (li.limit === 'portA' ? li.a : li.b).name }) : I18N.t('cable.limitCable');
@@ -4912,6 +4933,17 @@
         }
         function removeCableFromModal() { const e = cableModalEdit; closeCableModal(); if (e) deleteCable(e.from, e.to); }
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cable-modal')) closeCableModal(); });
+        // Tipo de cable que se usará al conectar con la herramienta «Conectar Cable».
+        function renderCableTypeSelect() {
+            const sel = document.getElementById('cable-type-select'); if (!sel) return;
+            sel.innerHTML = Object.keys(CABLE_TYPES).map(k => {
+                const T = CABLE_TYPES[k];
+                const name = T.medium === 'fiber' ? I18N.t(k === 'fiberMM' ? 'cable.fiberMM' : 'cable.fiberSM') : T.label + (T.stpOnly ? ' STP' : '');
+                return `<option value="${k}">${name} · ${fmtSpeedShort(T.speed)}</option>`;
+            }).join('');
+            sel.value = state.newCableType || DEFAULT_CABLE_TYPE;
+        }
+        function setNewCableType(v) { if (!CABLE_TYPES[v]) return; state.newCableType = v; setToolMode('cable'); }
         function toggleCableLabels() {
             state.showCableLabels = !state.showCableLabels;
             try { localStorage.setItem('netsim-cable-labels', state.showCableLabels ? '1' : '0'); } catch (_) { }
@@ -4941,6 +4973,7 @@
             devicesLayer = document.getElementById('devices-layer');
             svgCanvas = document.getElementById('network-svg');
             cableIndicator = document.getElementById('cable-mode-indicator');
+            renderCableTypeSelect();
             toastContainer = document.getElementById('toast-container');
 
             // Restore preferred theme and set default select tool
@@ -4952,7 +4985,7 @@
             // dispositivo, lista de actividades, tráfico en vivo y estado de la simulación).
             if (window.I18N) window.I18N.onChange(() => {
                 applyTheme(document.body.classList.contains('light-mode') ? 'light' : 'dark');
-                updateStudentUI();
+                updateStudentUI(); renderCableTypeSelect();
                 if (currentActivity) renderActivityPanel();
                 const actModal = document.getElementById('act-modal');
                 if (actModal && !actModal.classList.contains('hidden')) openActivities();

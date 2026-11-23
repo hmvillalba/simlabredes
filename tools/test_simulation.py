@@ -175,6 +175,35 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('tour-overlay')?.remove(); typeof endTour === 'function' && endTour()")
     pg.select_option('#cb-type', 'cat6a'); pg.fill('#cb-len', '40'); pg.click("#cable-modal button:has-text('Aplicar')", force=True)
     check(pg.evaluate("!document.getElementById('cable-modal') && state.connections.some(c => c.cable && c.cable.type === 'cat6a' && c.cable.length === 40)"), 'Aplicar debe guardar el tipo y la longitud del cable')
+    # cable nuevo elegido en la barra: la fibra solo entre equipos con puerto de fibra
+    pg.evaluate("state.devices = []; state.connections = []; state.nextDeviceId = 1; const s1 = createDevice('switch', 200, 200), s2 = createDevice('switch', 500, 200), pc = createDevice('pc', 350, 400); window.__t = { s1: s1.id, s2: s2.id, pc: pc.id }; renderDevices(); renderCables();")
+    pg.select_option('#cable-type-select', 'fiberSM')
+    check(pg.evaluate("state.activeTool === 'cable' && state.newCableType === 'fiberSM'"), 'al elegir un tipo de cable se debe activar la herramienta Conectar Cable')
+    pg.evaluate("handleCableClick(window.__t.s1); handleCableClick(window.__t.pc)")
+    check(pg.evaluate("state.connections.length") == 0, 'la fibra no debe poder conectar un switch con un PC (sin puerto de fibra)')
+    pg.select_option('#cable-type-select', 'fiberSM')
+    pg.evaluate("handleCableClick(window.__t.s1); handleCableClick(window.__t.s2)")
+    check(pg.evaluate("state.connections.length === 1 && state.connections[0].cable && state.connections[0].cable.type === 'fiberSM'"), 'la fibra debe poder conectar dos switches y quedar guardada en el cable')
+    pg.select_option('#cable-type-select', 'cat5e')
+    # WiFi: aunque el ISP o el router de varias redes se hayan creado ANTES, los teléfonos se conectan al router WiFi (no al ISP)
+    pg.evaluate("""() => { state.devices = []; state.connections = []; state.nextDeviceId = 1;
+        const isp = createDevice('cloud', 600, 100), lr = createDevice('lrouter', 300, 300), r = createDevice('router', 300, 100);
+        state.connections.push({ from: r.id, to: isp.id, type: 'ethernet' });
+        const ph = [createDevice('phone', 100, 300), createDevice('phone', 150, 400), createDevice('phone', 200, 500)];
+        window.prompt = () => r.wifiPass; reevaluateNetworkState(); window.__w = { r: r.id, ph: ph.map(p => p.id), ssid: r.wifiSsid }; }""")
+    pg.evaluate("() => { for (const id of window.__w.ph) connectWifi(id, window.__w.ssid); }")
+    wl = pg.evaluate("state.connections.filter(c => c.type === 'wifi').map(c => [c.from, c.to])")
+    check(len(wl) == 3 and all(b == pg.evaluate("window.__w.r") for _, b in wl), f"los 3 teléfonos deben conectarse al router WiFi aunque otros equipos se hayan creado antes: {wl}")
+    # fibra: el router WiFi solo puede usarla hacia Internet
+    pg.evaluate("state.devices = []; state.connections = []; state.nextDeviceId = 1; const a = createDevice('router', 200, 200), i = createDevice('cloud', 500, 200), s = createDevice('switch', 800, 200); window.__f = { r: a.id, i: i.id, s: s.id }; renderDevices(); renderCables();")
+    pg.select_option('#cable-type-select', 'fiberSM')
+    check(pg.evaluate("document.body.classList.contains('fiber-mode')"), 'al elegir fibra se deben atenuar los equipos sin puerto de fibra')
+    pg.evaluate("handleCableClick(window.__f.r); handleCableClick(window.__f.s)")
+    check(pg.evaluate("state.connections.length") == 0, 'la fibra no debe unir un router WiFi con un switch')
+    pg.select_option('#cable-type-select', 'fiberSM')
+    pg.evaluate("handleCableClick(window.__f.r); handleCableClick(window.__f.i)")
+    check(pg.evaluate("state.connections.length === 1 && linkInfo(state.connections[0]).speed === 1000"), 'la fibra debe poder unir el router WiFi con Internet (ISP), a 1 Gbps')
+    pg.select_option('#cable-type-select', 'cat5e')
     check(not errs, 'errores de JavaScript: ' + '; '.join(errs[:3]))
     b.close()
 

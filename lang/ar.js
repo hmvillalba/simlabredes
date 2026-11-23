@@ -520,6 +520,7 @@ window.I18N_DICTS.ar = {
         cleared: 'Área de trabajo limpiada'
     },
     toast: {
+        fiberNeedsPorts: '{name} no tiene puerto de fibra para esta conexión: la fibra solo une switches, routers de varias redes, servidores e Internet (el router WiFi, solo hacia Internet).',
         cableUpdated: 'Cable actualizado: {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Cable actualizado, pero con esta configuración no pasa señal.',
         cableReplaced: 'Cable reemplazado: el enlace vuelve a funcionar.',
@@ -544,6 +545,8 @@ window.I18N_DICTS.ar = {
         activitySolved: '¡Actividad resuelta!'
     },
     cable: {
+        fiberHint: 'Fibra: solo entre switches, routers de varias redes, servidores e Internet (el router WiFi, solo hacia Internet). Los equipos en gris no tienen puerto de fibra.',
+        newType: 'Tipo de cable para los cables nuevos',
         title: 'Propiedades del cable',
         type: 'Tipo de cable',
         shield: 'Blindaje',
@@ -569,7 +572,7 @@ window.I18N_DICTS.ar = {
         apply: 'Aplicar',
         cancel: 'Cancelar',
         remove: 'Eliminar cable',
-        tooltip: '{type} · {len} m · {speed}',
+        tooltip: '{type} · {len} m · {speed} (doble clic para cambiar)',
         reasonCable: 'el cable {type} solo llega a {speed}',
         reasonNoise: 'la interferencia reduce el cable UTP a {speed}',
         reasonPort: 'el puerto de {name} solo llega a {speed}',
