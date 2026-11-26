@@ -246,6 +246,7 @@ window.I18N_DICTS.en = {
         },
         // Cards shown over the canvas and lines of the traffic log.
         cap: {
+            wifiRange: '{name} is out of {ap}’s range ({dist} m, maximum {range} m): no signal.',
             cableTooLong: 'The cable between {a} and {b} is {len} m long but its reach is {max} m: no signal.',
             noFiberPort: 'The fiber cable between {a} and {b} is useless: {name} has no fiber port.',
             brokenCable: 'The cable between {a} and {b} is damaged: the signal does not get through.',
@@ -263,6 +264,7 @@ window.I18N_DICTS.en = {
             dnsWrongHost: 'The name {name} points to {real} ({ip}), not to {dest}. The page is requested from {real}.'
         },
         log: {
+            wifiRange: 'FAIL: {name} is out of {ap}’s range.',
             cableTooLong: 'FAIL: Too-long cable between {a} and {b}.',
             noFiberPort: 'FAIL: Incompatible fiber ports between {a} and {b}.',
             pathSpeed: 'Path speed: {speed} (the slowest link is {a} ↔ {b}).',
@@ -547,12 +549,33 @@ window.I18N_DICTS.en = {
                 title: 'Three cabling problems',
                 story: 'PC_A1 and PC_B1 should communicate at 1 Gbps, but there is more than one cable problem, of different kinds.',
                 hint: 'Walk the path link by link, double-clicking each cable: check the category, the length and whether it passes near interference. Use the diagnosis to see which one is failing now.'
+            },
+            29: {
+                title: 'Out of range',
+                story: 'Notebook_2 joined the classroom WiFi but is too far from the router and cannot reach PC_Alumno_3.',
+                hint: 'Look at the dashed WiFi line: it has an ✕. Drag the notebook closer to the router (the 2.4 GHz range is 45 m; every 10 pixels equal 1 meter).'
+            },
+            30: {
+                title: 'Pick the band',
+                story: 'The router uses the 5 GHz band, which is fast but short-range, and Notebook_2 is 35 m away: no signal.',
+                hint: 'The 5 GHz band reaches less (25 m) and 2.4 GHz reaches farther (45 m). Double-click the WiFi link and change the band.'
+            },
+            31: {
+                title: 'The slow WiFi',
+                story: 'Notebook_2 is close to the router with a good signal, but the connection is slow. It needs to reach 300 Mbps.',
+                hint: 'Speed depends on the standard: WiFi 4 on 2.4 GHz is slow. Double-click the WiFi link and choose a newer standard (WiFi 5 or 6).'
+            },
+            32: {
+                title: 'WiFi, all at once',
+                story: 'Notebook_2 is far from the router with no signal, and it also needs to reach 300 Mbps once connected.',
+                hint: 'Solve it step by step: first the distance (move it closer), then the speed (standard and band). Use the diagnosis to see what is failing now.'
             }
         }
     },
 
     // Fase 3 · zona 4 — mensajes dinámicos (toasts y diagnósticos):
     toast: {
+        wifiUpdated: 'WiFi network updated: {std}, {band}.',
         fiberNeedsPorts: '{name} has no fiber port for this connection: fiber only links switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet).',
         cableUpdated: 'Cable updated: {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Cable updated, but with these settings no signal gets through.',
@@ -578,6 +601,7 @@ window.I18N_DICTS.en = {
         activitySolved: 'Activity solved!'
     },
     cable: {
+        reasonWifiDist: 'the WiFi signal is weak at {dist} m and speed drops to {speed}',
         fiberHint: 'Fiber: only between switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet). Greyed-out devices have no fiber port.',
         newType: 'Cable type for new cables',
         title: 'Cable properties',
@@ -612,7 +636,33 @@ window.I18N_DICTS.en = {
         reasonWifi: 'the WiFi link reaches {speed}',
     },
 
+    wifi: {
+        title: 'WiFi link',
+        standard: 'WiFi standard',
+        band: 'Band',
+        band24: '2.4 GHz',
+        band5: '5 GHz',
+        distance: 'Distance',
+        range: 'Band range',
+        signal: 'Signal',
+        sigExcellent: 'Excellent',
+        sigGood: 'Good',
+        sigWeak: 'Weak',
+        sigNone: 'No signal',
+        maxSpeed: 'Standard’s top speed',
+        linkSpeed: 'Actual link speed',
+        limitDistance: 'limited by distance',
+        limitStandard: 'limited by the standard',
+        limitClient: 'limited by the device: {name} only supports WiFi 4',
+        tipBands: 'The 2.4 GHz band reaches farther but is slower; 5 GHz is faster but reaches less.',
+        warnOut: '{name} is {dist} m from the router and the range is {range} m: no signal. Move it closer or use the 2.4 GHz band.',
+        applyNote: 'Changes apply to every device on {name}’s WiFi network.',
+        tooltip: '{std} · {band} · {dist} m · {signal} · {speed} (double-click to change)',
+        rangeNote: 'Approximate range: {range} m (every 10 canvas pixels equal 1 meter).',
+    },
+
     diag: {
+        wifiRange: '{name} is {dist} m from {ap} and its range is {range} m: no WiFi signal.',
         cableTooLong: 'The cable between {a} and {b} is {len} m long and a {type} cable only reaches {max} m: the signal does not make it. Use another type of cable (for example, fiber).',
         noFiberPort: 'The cable between {a} and {b} is fiber, but {name} has no fiber port.',
         brokenCable: 'The cable between {a} and {b} is damaged: no signal gets through. It needs to be replaced.',

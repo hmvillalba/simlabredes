@@ -515,6 +515,7 @@ window.I18N_DICTS.fr = {
         cleared: 'Zone de travail nettoyée'
     },
     toast: {
+        wifiUpdated: 'Réseau WiFi mis à jour : {std}, {band}.',
         fiberNeedsPorts: '{name} n’a pas de port fibre pour cette connexion : la fibre ne relie que des switches, des routeurs multi-réseaux, des serveurs et Internet (le routeur WiFi, seulement vers Internet).',
         cableUpdated: 'Câble mis à jour : {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Câble mis à jour, mais avec ces réglages aucun signal ne passe.',
@@ -540,6 +541,7 @@ window.I18N_DICTS.fr = {
         activitySolved: 'Activité résolue !'
     },
     cable: {
+        reasonWifiDist: 'le signal WiFi est faible à {dist} m et le débit tombe à {speed}',
         fiberHint: 'Fibre : uniquement entre switches, routeurs multi-réseaux, serveurs et Internet (le routeur WiFi, seulement vers Internet). Les appareils grisés n’ont pas de port fibre.',
         newType: 'Type de câble pour les nouveaux câbles',
         title: 'Propriétés du câble',
@@ -574,7 +576,33 @@ window.I18N_DICTS.fr = {
         reasonWifi: 'la liaison WiFi atteint {speed}',
     },
 
+    wifi: {
+        title: 'Liaison WiFi',
+        standard: 'Norme WiFi',
+        band: 'Bande',
+        band24: '2,4 GHz',
+        band5: '5 GHz',
+        distance: 'Distance',
+        range: 'Portée de la bande',
+        signal: 'Signal',
+        sigExcellent: 'Excellent',
+        sigGood: 'Bon',
+        sigWeak: 'Faible',
+        sigNone: 'Aucun signal',
+        maxSpeed: 'Débit maximal de la norme',
+        linkSpeed: 'Débit réel de la liaison',
+        limitDistance: 'limité par la distance',
+        limitStandard: 'limité par la norme',
+        limitClient: 'limité par l’appareil : {name} ne gère que le WiFi 4',
+        tipBands: 'La bande 2,4 GHz porte plus loin mais est plus lente ; la 5 GHz est plus rapide mais porte moins.',
+        warnOut: '{name} est à {dist} m du routeur pour une portée de {range} m : aucun signal. Rapprochez-le ou utilisez la bande 2,4 GHz.',
+        applyNote: 'Les changements s’appliquent à tous les appareils du réseau WiFi de {name}.',
+        tooltip: '{std} · {band} · {dist} m · {signal} · {speed} (double clic pour modifier)',
+        rangeNote: 'Portée approximative : {range} m (10 pixels du canevas = 1 mètre).',
+    },
+
     diag: {
+        wifiRange: '{name} est à {dist} m de {ap} pour une portée de {range} m : pas de signal WiFi.',
         cableTooLong: 'Le câble entre {a} et {b} mesure {len} m et un câble {type} ne va que jusqu’à {max} m : le signal n’arrive pas. Il faut un autre type de câble (par exemple, la fibre).',
         noFiberPort: 'Le câble entre {a} et {b} est en fibre, mais {name} n’a pas de port fibre.',
         brokenCable: 'Le câble entre {a} et {b} est endommagé : aucun signal ne passe. Il faut le remplacer.',
@@ -730,6 +758,7 @@ window.I18N_DICTS.fr = {
         },
         // Messages (ce qu’on voit sur le canevas) et lignes du journal de trafic.
         cap: {
+            wifiRange: '{name} est hors de portée de {ap} ({dist} m, maximum {range} m) : pas de signal.',
             cableTooLong: 'Le câble entre {a} et {b} mesure {len} m pour une portée de {max} m : pas de signal.',
             noFiberPort: 'Le câble en fibre entre {a} et {b} est inutilisable : {name} n’a pas de port fibre.',
             brokenCable: 'Le câble entre {a} et {b} est endommagé : le signal ne passe pas.',
@@ -747,6 +776,7 @@ window.I18N_DICTS.fr = {
             dnsWrongHost: 'Le nom {name} pointe vers {real} ({ip}), pas vers {dest}. La page est demandée à {real}.'
         },
         log: {
+            wifiRange: 'ÉCHEC : {name} est hors de portée de {ap}.',
             cableTooLong: 'ÉCHEC : Câble trop long entre {a} et {b}.',
             noFiberPort: 'ÉCHEC : Ports fibre incompatibles entre {a} et {b}.',
             pathSpeed: 'Débit du chemin : {speed} (la liaison la plus lente est {a} ↔ {b}).',
@@ -1029,6 +1059,26 @@ window.I18N_DICTS.fr = {
                 title: 'Trois problèmes de câblage',
                 story: 'PC_A1 et PC_B1 devraient communiquer à 1 Gbps, mais il y a plusieurs problèmes de câbles, de natures différentes.',
                 hint: 'Parcourez le chemin liaison par liaison en double-cliquant sur chaque câble : regardez la catégorie, la longueur et la proximité d’interférences. Utilisez le diagnostic pour voir lequel échoue maintenant.'
+            },
+            29: {
+                title: 'Hors de portée',
+                story: 'Notebook_2 a rejoint le WiFi de la salle mais il est trop loin du routeur et ne joint pas PC_Alumno_3.',
+                hint: 'Regardez la ligne pointillée du WiFi : elle porte une ✕. Faites glisser le portable plus près du routeur (la portée du 2,4 GHz est de 45 m ; 10 pixels = 1 mètre).'
+            },
+            30: {
+                title: 'Choisir la bande',
+                story: 'Le routeur utilise la bande 5 GHz, rapide mais de courte portée, et Notebook_2 est à 35 m : aucun signal.',
+                hint: 'La bande 5 GHz porte moins (25 m) et la 2,4 GHz porte plus loin (45 m). Double-cliquez sur la liaison WiFi et changez de bande.'
+            },
+            31: {
+                title: 'Le WiFi lent',
+                story: 'Notebook_2 est près du routeur avec un bon signal, mais la connexion est lente. Il faut atteindre 300 Mbps.',
+                hint: 'Le débit dépend de la norme : le WiFi 4 en 2,4 GHz est lent. Double-cliquez sur la liaison WiFi et choisissez une norme plus récente (WiFi 5 ou 6).'
+            },
+            32: {
+                title: 'WiFi : tout en même temps',
+                story: 'Notebook_2 est loin du routeur, sans signal, et doit en plus atteindre 300 Mbps une fois connecté.',
+                hint: 'Résolvez par étapes : d’abord la distance (rapprochez-le), puis le débit (norme et bande). Utilisez le diagnostic pour voir ce qui échoue maintenant.'
             }
         }
     },

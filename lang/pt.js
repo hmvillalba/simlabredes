@@ -245,6 +245,7 @@ window.I18N_DICTS.pt = {
         },
         // Avisos sobre a tela e linhas do log de tráfego.
         cap: {
+            wifiRange: '{name} está fora do alcance de {ap} ({dist} m, máximo {range} m): sem sinal.',
             cableTooLong: 'O cabo entre {a} e {b} mede {len} m e seu alcance é de {max} m: o sinal não chega.',
             noFiberPort: 'O cabo de fibra entre {a} e {b} não serve: {name} não tem porta de fibra.',
             brokenCable: 'O cabo entre {a} e {b} está danificado: o sinal não passa.',
@@ -262,6 +263,7 @@ window.I18N_DICTS.pt = {
             dnsWrongHost: 'O nome {name} aponta para {real} ({ip}), não para {dest}. A página é pedida a {real}.'
         },
         log: {
+            wifiRange: 'FALHA: {name} está fora do alcance de {ap}.',
             cableTooLong: 'FALHA: Cabo comprido demais entre {a} e {b}.',
             noFiberPort: 'FALHA: Portas de fibra incompatíveis entre {a} e {b}.',
             pathSpeed: 'Velocidade do caminho: {speed} (o enlace mais lento é {a} ↔ {b}).',
@@ -546,12 +548,33 @@ window.I18N_DICTS.pt = {
                 title: 'Três problemas de cabeamento',
                 story: 'PC_A1 e PC_B1 deveriam se comunicar a 1 Gbps, mas há mais de um problema nos cabos, de tipos diferentes.',
                 hint: 'Percorra o caminho enlace por enlace, dando duplo clique em cada cabo: veja a categoria, o comprimento e se passa perto de interferências. Use o diagnóstico para ver qual falha agora.'
+            },
+            29: {
+                title: 'Fora de alcance',
+                story: 'O Notebook_2 entrou no WiFi da sala, mas está longe demais do roteador e não se comunica com PC_Alumno_3.',
+                hint: 'Olhe a linha tracejada do WiFi: ela tem um ✕. Arraste o notebook para mais perto do roteador (o alcance de 2,4 GHz é de 45 m; cada 10 pixels equivalem a 1 metro).'
+            },
+            30: {
+                title: 'Escolha a banda',
+                story: 'O roteador usa a banda de 5 GHz, que é rápida mas alcança pouco, e o Notebook_2 está a 35 m: sem sinal.',
+                hint: 'A banda de 5 GHz alcança menos (25 m) e a de 2,4 GHz alcança mais (45 m). Dê um duplo clique no enlace WiFi e troque a banda.'
+            },
+            31: {
+                title: 'O WiFi lento',
+                story: 'O Notebook_2 está perto do roteador e com bom sinal, mas a conexão é lenta. Ela precisa chegar a 300 Mbps.',
+                hint: 'A velocidade depende do padrão: WiFi 4 em 2,4 GHz é lento. Dê um duplo clique no enlace WiFi e escolha um padrão mais novo (WiFi 5 ou 6).'
+            },
+            32: {
+                title: 'WiFi, tudo junto',
+                story: 'O Notebook_2 está longe do roteador, sem sinal, e além disso precisa chegar a 300 Mbps quando conectar.',
+                hint: 'Resolva por etapas: primeiro a distância (aproxime-o), depois a velocidade (padrão e banda). Use o diagnóstico para ver o que falha agora.'
             }
         }
     },
 
     // Fase 3 · zona 4 — mensagens dinâmicas (toasts e diagnósticos):
     toast: {
+        wifiUpdated: 'Rede WiFi atualizada: {std}, {band}.',
         fiberNeedsPorts: '{name} não tem porta de fibra para esta conexão: a fibra só liga switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet).',
         cableUpdated: 'Cabo atualizado: {type}, {len} m, {speed}.',
         cableUpdatedDown: 'Cabo atualizado, mas com esta configuração não passa sinal.',
@@ -577,6 +600,7 @@ window.I18N_DICTS.pt = {
         activitySolved: 'Atividade resolvida!'
     },
     cable: {
+        reasonWifiDist: 'o sinal WiFi está fraco a {dist} m e a velocidade cai para {speed}',
         fiberHint: 'Fibra: só entre switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet). Os equipamentos em cinza não têm porta de fibra.',
         newType: 'Tipo de cabo para os cabos novos',
         title: 'Propriedades do cabo',
@@ -611,7 +635,33 @@ window.I18N_DICTS.pt = {
         reasonWifi: 'o enlace WiFi chega a {speed}',
     },
 
+    wifi: {
+        title: 'Enlace WiFi',
+        standard: 'Padrão WiFi',
+        band: 'Banda',
+        band24: '2,4 GHz',
+        band5: '5 GHz',
+        distance: 'Distância',
+        range: 'Alcance da banda',
+        signal: 'Sinal',
+        sigExcellent: 'Excelente',
+        sigGood: 'Boa',
+        sigWeak: 'Fraco',
+        sigNone: 'Sem sinal',
+        maxSpeed: 'Velocidade máxima do padrão',
+        linkSpeed: 'Velocidade real do enlace',
+        limitDistance: 'limitada pela distância',
+        limitStandard: 'limitada pelo padrão',
+        limitClient: 'limitada pelo equipamento: {name} só suporta WiFi 4',
+        tipBands: 'A banda de 2,4 GHz alcança mais longe, mas é mais lenta; a de 5 GHz é mais rápida, mas alcança menos.',
+        warnOut: 'O {name} está a {dist} m do roteador e o alcance é de {range} m: sem sinal. Aproxime-o ou use a banda de 2,4 GHz.',
+        applyNote: 'As mudanças valem para todos os equipamentos da rede WiFi de {name}.',
+        tooltip: '{std} · {band} · {dist} m · {signal} · {speed} (clique duas vezes para alterar)',
+        rangeNote: 'Alcance aproximado: {range} m (cada 10 pixels do lienço equivalem a 1 metro).',
+    },
+
     diag: {
+        wifiRange: '{name} está a {dist} m de {ap} e o alcance é de {range} m: sem sinal WiFi.',
         cableTooLong: 'O cabo entre {a} e {b} mede {len} m e um cabo {type} só alcança {max} m: o sinal não chega. É preciso usar outro tipo de cabo (por exemplo, fibra).',
         noFiberPort: 'O cabo entre {a} e {b} é de fibra, mas {name} não tem porta de fibra.',
         brokenCable: 'O cabo entre {a} e {b} está danificado: nenhum sinal passa. É preciso substituí-lo.',

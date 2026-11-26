@@ -1240,6 +1240,8 @@
                 dhcpStart: '192.168.1.10',
                 dhcpEnd: '192.168.1.50',
                 wifiSsid: 'Red_Escolar_WiFi',
+                wifiStandard: 'n',
+                wifiBand: '2.4',
                 wifiPass: '12345678',
                 portForwarding: [],
                 // Smartphone / WiFi Client specific
@@ -1298,13 +1300,18 @@
             if (!dragState) return;
             const { dev, devEl, offsetX, offsetY } = dragState;
             const w = toWorld(e.clientX, e.clientY);
+            dragState.moved = true;
             dev.x = Math.max(10, Math.min(20000, w.x - offsetX));
             dev.y = Math.max(10, Math.min(20000, w.y - offsetY));
             devEl.style.left = `${dev.x}px`;
             devEl.style.top = `${dev.y}px`;
             renderCables();
         });
-        window.addEventListener('mouseup', () => { dragState = null; });
+        window.addEventListener('mouseup', () => {
+            const moved = dragState && dragState.moved; dragState = null;
+            // Al mover un equipo cambia la distancia WiFi: se recalculan las IP (sin señal = sin DHCP).
+            if (moved && state.connections.some(c => c.type === 'wifi')) reevaluateNetworkState();
+        });
 
         function renderDevices() {
             if (!devicesLayer) return;
@@ -1410,7 +1417,7 @@
             if (dev.type === 'cloud') return 'bg-cyan-500';
             if (dev.type === 'switch' && dev.switchLayer === 'L2') return 'bg-blue-500';
             if (isWifiClient(dev) && dev.wifiEnabled === false && !hasWiredLink(dev)) return 'bg-rose-500'; // adaptador WiFi apagado
-            if (state.connections.some(c => (c.broken || cableDownReason(c)) && (c.from === dev.id || c.to === dev.id)) && getConnectedNeighbors(dev.id).length === 0) return 'bg-rose-500'; // sin enlace
+            if (state.connections.some(c => (c.broken || cableDownReason(c) || (c.type === 'wifi' && linkInfo(c).down)) && (c.from === dev.id || c.to === dev.id)) && getConnectedNeighbors(dev.id).length === 0) return 'bg-rose-500'; // sin enlace
             if (dev.ip.startsWith('169.254')) return 'bg-amber-500'; // APIPA
             if (lanMismatch(dev)) return 'bg-amber-500'; // IP de otra red que la del router
             if (dev.ip === '0.0.0.0') return 'bg-rose-500';
@@ -1532,7 +1539,7 @@
                 const isApipa = devA.ip.startsWith('169.254') || devB.ip.startsWith('169.254');
                 const wifiOff = conn.type === 'wifi' && [devA, devB].some(d => isWifiClient(d) && d.wifiEnabled === false);
                 const li = linkInfo(conn), down = !!(li && li.down);
-                const baseColor = down ? '#f43f5e' : wifiOff ? '#64748b' : ((isApipa || lanMismatch(devA) || lanMismatch(devB)) ? '#f59e0b' : '#10b981');
+                const baseColor = down ? '#f43f5e' : wifiOff ? '#64748b' : (li.wifi && li.signal === 'weak') ? '#f59e0b' : ((isApipa || lanMismatch(devA) || lanMismatch(devB)) ? '#f59e0b' : '#10b981');
                 const baseWidth = conn.type === 'wifi' ? 3 : li.speed >= 10000 ? 4.5 : li.speed >= 1000 ? 3 : 2; // más rápido = más grueso
                 line.setAttribute('stroke', baseColor);
                 line.setAttribute('stroke-width', String(baseWidth));
@@ -1541,7 +1548,7 @@
                 line.setAttribute('class', 'transition-all duration-150');
 
                 // Hover / Click handler to delete cable
-                group.style.cursor = conn.type === 'wifi' ? 'default' : 'pointer';
+                group.style.cursor = 'pointer';
                 group.addEventListener('mouseenter', () => {
                     line.setAttribute('stroke-width', '5');
                     line.setAttribute('stroke', '#f43f5e'); // Highlight in red when hovering
@@ -1559,7 +1566,7 @@
                 });
                 group.addEventListener('dblclick', (e) => {
                     e.stopPropagation(); e.preventDefault();
-                    if (conn.type !== 'wifi') openCableModal(conn.from, conn.to);
+                    if (conn.type === 'wifi') openWifiModal(conn.from, conn.to); else openCableModal(conn.from, conn.to);
                 });
 
                 group.appendChild(hitArea);
@@ -1579,6 +1586,19 @@
                     lab.setAttribute('stroke', '#020617'); lab.setAttribute('stroke-width', '3'); lab.setAttribute('paint-order', 'stroke'); lab.setAttribute('pointer-events', 'none');
                     lab.textContent = `${cableShortLabel(li.spec)} · ${down ? '✕' : fmtSpeedShort(li.speed)}`;
                     group.appendChild(lab);
+                }
+                if (conn.type === 'wifi' && li.ap && !wifiOff) {
+                    if (state.showCableLabels) {
+                        const lab = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        lab.setAttribute('x', (x1 + x2) / 2); lab.setAttribute('y', (y1 + y2) / 2 - 10); lab.setAttribute('text-anchor', 'middle'); lab.setAttribute('font-size', '10');
+                        lab.setAttribute('font-family', 'Fira Code, monospace'); lab.setAttribute('fill', down ? '#fda4af' : '#cbd5e1');
+                        lab.setAttribute('stroke', '#020617'); lab.setAttribute('stroke-width', '3'); lab.setAttribute('paint-order', 'stroke'); lab.setAttribute('pointer-events', 'none');
+                        lab.textContent = `${WIFI_STANDARDS[li.std].name} · ${li.band === '5' ? '5G' : '2.4G'} · ${down ? '✕' : fmtSpeedShort(li.speed)}`;
+                        group.appendChild(lab);
+                    }
+                    const wtip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+                    wtip.textContent = I18N.t('wifi.tooltip', { std: WIFI_STANDARDS[li.std].name, band: li.band === '5' ? '5 GHz' : '2,4 GHz', dist: Math.round(li.dist), signal: I18N.t('wifi.sig' + li.signal.charAt(0).toUpperCase() + li.signal.slice(1)), speed: down ? '—' : fmtSpeed(li.speed) });
+                    group.appendChild(wtip);
                 }
                 if (conn.type !== 'wifi' && !conn.broken && !wifiOff) {
                     const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
@@ -1655,7 +1675,7 @@
                 const b = state.devices.find(d => d.id === c.to);
                 const client = isWifiClient(a) ? a : (isWifiClient(b) ? b : null);
                 const ap = a && a.type === 'router' ? a : (b && b.type === 'router' ? b : null);
-                return !client || !ap || (client.wifiAuthenticated && client.connectedWifiSsid === ap.wifiSsid && (all || client.wifiEnabled !== false));
+                return !client || !ap || (client.wifiAuthenticated && client.connectedWifiSsid === ap.wifiSsid && (all || (client.wifiEnabled !== false && !linkInfo(c).down)));
             }).map(c => c.from === devId ? c.to : c.from);
         }
 
@@ -1861,11 +1881,24 @@
             state.devices = []; state.connections = []; state.nextDeviceId = 1;
             const r = createDevice('router', 300, 90); r.name = 'Router_WiFi_1';
             const pc = createDevice('pc', 120, 300); pc.name = 'PC_Alumno_3';
-            const nb = createDevice('laptop', 520, 260); nb.name = 'Notebook_2';
+            const nb = createDevice('laptop', 450, 200); nb.name = 'Notebook_2';
             state.connections.push(Object.assign({ from: r.id, to: pc.id, type: 'ethernet' }, o.cableBroken ? { broken: true } : {}));
             if (o.nbJoined !== false) { state.connections.push({ from: r.id, to: nb.id, type: 'wifi' }); nb.connectedWifiSsid = r.wifiSsid; nb.wifiAuthenticated = true; }
             if (o.nbEnabled === false) nb.wifiEnabled = false;
             if (o.pcIp) { pc.ipMode = 'static'; pc.ip = o.pcIp; pc.mask = '255.255.255.0'; pc.gateway = o.pcGw || '0.0.0.0'; }
+            reevaluateNetworkState();
+            return { r, pc, nb };
+        }
+
+        // Aula con un router WiFi, una PC por cable y una notebook por WiFi a una distancia dada (en metros).
+        function buildWifiRange(o) {
+            if (typeof clearNetworkTables === 'function') clearNetworkTables(false);
+            state.devices = []; state.connections = []; state.nextDeviceId = 1;
+            const r = createDevice('router', 200, 260); r.name = 'Router_WiFi_1'; r.wifiStandard = o.std || 'n'; r.wifiBand = o.band || '2.4';
+            const pc = createDevice('pc', 200, 420); pc.name = 'PC_Alumno_3';
+            const nb = createDevice('laptop', 200 + Math.round(o.dist * PX_PER_M), 260); nb.name = 'Notebook_2';
+            state.connections.push({ from: r.id, to: pc.id, type: 'ethernet' }, { from: r.id, to: nb.id, type: 'wifi' });
+            nb.connectedWifiSsid = r.wifiSsid; nb.wifiAuthenticated = true;
             reevaluateNetworkState();
             return { r, pc, nb };
         }
@@ -2020,6 +2053,22 @@
                     connBetween(n.swB.id, n.b1.id).cable = { type: 'cat6', length: 25, interference: true };
                     reevaluateNetworkState(); return [[n.a1, n.b1, '@speed:1000']];
                 }
+            },
+            {
+                lvl: 'Fácil', title: 'act.builtin.29.title', story: 'act.builtin.29.story', hint: 'act.builtin.29.hint',
+                build() { const L = buildWifiRange({ dist: 52 }); return [[L.nb, L.pc]]; }
+            },
+            {
+                lvl: 'Medio', title: 'act.builtin.30.title', story: 'act.builtin.30.story', hint: 'act.builtin.30.hint',
+                build() { const L = buildWifiRange({ std: 'ax', band: '5', dist: 35 }); return [[L.nb, L.pc]]; }
+            },
+            {
+                lvl: 'Medio', title: 'act.builtin.31.title', story: 'act.builtin.31.story', hint: 'act.builtin.31.hint',
+                build() { const L = buildWifiRange({ std: 'n', band: '2.4', dist: 12 }); return [[L.nb, L.pc, '@speed:300']]; }
+            },
+            {
+                lvl: 'Difícil', title: 'act.builtin.32.title', story: 'act.builtin.32.story', hint: 'act.builtin.32.hint',
+                build() { const L = buildWifiRange({ std: 'n', band: '2.4', dist: 52 }); return [[L.nb, L.pc, '@speed:300']]; }
             }
         ];
         let currentActivity = null;
@@ -2433,6 +2482,16 @@
                             <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer"><input type="checkbox" onchange="document.getElementById('wifi-pass-input').type = this.checked ? 'text' : 'password'"> ${I18N.t('dev.dhcpTab.showPassword')}</label>
                             <p class="mt-1 text-[10px] text-slate-500">${I18N.t('dev.dhcpTab.changeHint')}</p>
                         </div>
+                        ${(() => { const rd = wifiRadio(dev); return `
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-slate-400 mb-1">${I18N.t('wifi.standard')}</label>
+                                <select onchange="setWifiRadio(${dev.id}, 'wifiStandard', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 nsx-field">${WIFI_ORDER.map(k => `<option value="${k}" ${k === rd.std ? 'selected' : ''}>${WIFI_STANDARDS[k].name} (${WIFI_STANDARDS[k].tech})</option>`).join('')}</select></div>
+                            <div><label class="block text-slate-400 mb-1">${I18N.t('wifi.band')}</label>
+                                <select onchange="setWifiRadio(${dev.id}, 'wifiBand', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-100 nsx-field">
+                                    <option value="2.4" ${rd.band === '2.4' ? 'selected' : ''} ${WIFI_STANDARDS[rd.std].bands['2.4'] ? '' : 'disabled'}>${I18N.t('wifi.band24')}</option>
+                                    <option value="5" ${rd.band === '5' ? 'selected' : ''}>${I18N.t('wifi.band5')}</option></select></div>
+                        </div>
+                        <p class="text-[10px] text-slate-500">${I18N.t('wifi.rangeNote', { range: WIFI_RANGE_M[rd.band] })}</p>`; })()}
                     </div>
                     ` : ''}
                 </div>
@@ -3007,7 +3066,7 @@
             const sw = createDevice('switch', 320, 220);
             const pc1 = createDevice('pc', 140, 350);
             const pc2 = createDevice('pc', 320, 350);
-            const phone = createDevice('phone', 500, 350);
+            const phone = createDevice('phone', 440, 250);
             const cloud = createDevice('cloud', 540, 80);
 
             // Create connections
@@ -3135,7 +3194,33 @@
             fiberMM: { medium: 'fiber',  speed: 10000, maxLen: 300 },
             fiberSM: { medium: 'fiber',  speed: 10000, maxLen: 10000 },
         };
-        const DEFAULT_CABLE_TYPE = 'cat5e', DEFAULT_CABLE_LEN = 5, WIFI_LINK_SPEED = 300;
+        const DEFAULT_CABLE_TYPE = 'cat5e', DEFAULT_CABLE_LEN = 5;
+        // ===== WiFi: estándar, banda, distancia y señal =====
+        const PX_PER_M = 10; // escala del lienzo: 10 píxeles = 1 metro
+        const WIFI_STANDARDS = {
+            n:  { name: 'WiFi 4', tech: '802.11n',  bands: { '2.4': 150, '5': 300 } },
+            ac: { name: 'WiFi 5', tech: '802.11ac', bands: { '5': 866 } },
+            ax: { name: 'WiFi 6', tech: '802.11ax', bands: { '2.4': 574, '5': 1200 } },
+        };
+        const WIFI_ORDER = ['n', 'ac', 'ax'];
+        const WIFI_RANGE_M = { '2.4': 45, '5': 25 }; // 2,4 GHz llega más lejos; 5 GHz es más rápida pero llega menos
+        const WIFI_SIGNAL = [['excellent', 0.5, 1], ['good', 0.8, 0.7], ['weak', 1.0, 0.35]]; // [nivel, hasta qué fracción del alcance, fracción de la velocidad]
+        function wifiRadio(ap) {
+            const std = WIFI_STANDARDS[ap && ap.wifiStandard] ? ap.wifiStandard : 'n';
+            let band = ap && ap.wifiBand === '5' ? '5' : '2.4';
+            if (!WIFI_STANDARDS[std].bands[band]) band = Object.keys(WIFI_STANDARDS[std].bands)[0];
+            return { std, band };
+        }
+        function wifiClientStd(d) { return d && d.type === 'tv' ? 'n' : 'ax'; } // la TV es vieja: solo WiFi 4
+        function wifiCalc(ap, client, radio) {
+            const dist = Math.hypot(ap.x - client.x, ap.y - client.y) / PX_PER_M, range = WIFI_RANGE_M[radio.band], ratio = dist / range;
+            const cs = wifiClientStd(client), eff = WIFI_ORDER[Math.min(WIFI_ORDER.indexOf(radio.std), WIFI_ORDER.indexOf(cs))];
+            const bands = WIFI_STANDARDS[eff].bands, band = bands[radio.band] ? radio.band : Object.keys(bands)[0], rate = bands[band];
+            const sig = WIFI_SIGNAL.find(s => ratio <= s[1]), signal = sig ? sig[0] : 'none';
+            const speed = sig ? Math.round(rate * sig[2]) : 0;
+            const limit = signal === 'none' ? null : ratio > 0.5 ? 'distance' : eff !== radio.std ? 'client' : 'standard';
+            return { dist, range, ratio, signal, rate, speed, std: radio.std, eff, band, clientStd: cs, limit, down: signal === 'none' };
+        }
         const FIBER_PORT_TYPES = ['switch', 'lrouter', 'cloud', 'dns', 'vpn']; // los demás equipos solo tienen puerto de cobre (RJ45)
         function hasFiberPort(d) { return !!d && FIBER_PORT_TYPES.includes(d.type); }
         // El router WiFi (tipo router de ISP con ONT) tiene un puerto de fibra WAN, pero solo para conectarse a Internet.
@@ -3169,7 +3254,12 @@
         function linkInfo(conn) {
             if (!conn) return null;
             const a = state.devices.find(d => d.id === conn.from), b = state.devices.find(d => d.id === conn.to);
-            if (conn.type === 'wifi') return { wifi: true, a, b, speed: WIFI_LINK_SPEED, down: false, reason: null };
+            if (conn.type === 'wifi') {
+                const ap = [a, b].find(d => d && d.type === 'router'), client = ap === a ? b : a;
+                if (!ap || !client) return { wifi: true, a, b, speed: 150, down: false, reason: null };
+                const wc = wifiCalc(ap, client, wifiRadio(ap));
+                return Object.assign({ wifi: true, a, b, ap, client, reason: wc.down ? 'outOfRange' : null }, wc);
+            }
             const s = cableSpec(conn), T = s.T;
             const nominal = (T.fastLen && s.length > T.fastLen) ? T.longSpeed : T.speed;
             const noisy = s.interference && T.medium === 'copper' && s.shield === 'utp'; // el STP y la fibra no se ven afectados
@@ -3191,7 +3281,7 @@
         }
         function speedFactor(speed) { return speed <= 10 ? 3 : speed <= 100 ? 1.8 : speed <= 300 ? 1.4 : speed <= 1000 ? 1 : 0.6; } // tiempo relativo de la animación
         function slowReason(li) {
-            if (li.wifi) return I18N.t('cable.reasonWifi', { speed: fmtSpeed(li.speed) });
+            if (li.wifi) return li.limit === 'distance' ? I18N.t('cable.reasonWifiDist', { dist: Math.round(li.dist), speed: fmtSpeed(li.speed) }) : I18N.t('cable.reasonWifi', { speed: fmtSpeed(li.speed) });
             if (li.limit === 'noise') return I18N.t('cable.reasonNoise', { speed: fmtSpeed(li.cableSpeed) });
             if (li.limit === 'portA' || li.limit === 'portB') return I18N.t('cable.reasonPort', { name: (li.limit === 'portA' ? li.a : li.b).name, speed: fmtSpeed(Math.min(li.pa, li.pb)) });
             return I18N.t('cable.reasonCable', { type: cableTypeLabel(li.spec), speed: fmtSpeed(li.cableSpeed) });
@@ -3213,12 +3303,16 @@
                 if (c.broken) return { type: 'broken', a: dv(p[i]), b: dv(p[i + 1]) };
                 const dr = cableDownReason(c);
                 if (dr) { const sp = cableSpec(c); return { type: dr === 'tooLong' ? 'tooLong' : 'noFiberPort', a: dv(p[i]), b: dv(p[i + 1]), len: sp.length, max: sp.T.maxLen, cable: cableTypeLabel(sp), noPort: fiberBlocker(dv(p[i]), dv(p[i + 1])) }; }
-                if (c.type === 'wifi') { const cl = [dv(c.from), dv(c.to)].find(isWifiClient); if (cl && cl.wifiEnabled === false) return { type: 'wifiOff', dev: cl }; }
+                if (c.type === 'wifi') {
+                    const cl = [dv(c.from), dv(c.to)].find(isWifiClient); if (cl && cl.wifiEnabled === false) return { type: 'wifiOff', dev: cl };
+                    const wl = linkInfo(c); if (wl.down) return { type: 'wifiRange', a: wl.client, b: wl.ap, dev: wl.client, ap: wl.ap, dist: Math.round(wl.dist), range: wl.range };
+                }
             }
             return null;
         }
         function physicalFaultText(pf) {
             return pf.type === 'broken' ? I18N.t('diag.brokenCable', { a: pf.a.name, b: pf.b.name })
+                : pf.type === 'wifiRange' ? I18N.t('diag.wifiRange', { name: pf.dev.name, ap: pf.ap.name, dist: pf.dist, range: pf.range })
                 : pf.type === 'tooLong' ? I18N.t('diag.cableTooLong', { a: pf.a.name, b: pf.b.name, len: pf.len, max: pf.max, type: pf.cable })
                     : pf.type === 'noFiberPort' ? I18N.t('diag.noFiberPort', { a: pf.a.name, b: pf.b.name, name: pf.noPort.name })
                         : pf.type === 'wifiOff' ? I18N.t('diag.wifiOff', { name: pf.dev.name })
@@ -3226,6 +3320,7 @@
         }
         function physicalFaultCap(pf) {
             return pf.type === 'broken' ? I18N.t('sim.cap.brokenCable', { a: pf.a.name, b: pf.b.name })
+                : pf.type === 'wifiRange' ? I18N.t('sim.cap.wifiRange', { name: pf.dev.name, ap: pf.ap.name, dist: pf.dist, range: pf.range })
                 : pf.type === 'tooLong' ? I18N.t('sim.cap.cableTooLong', { a: pf.a.name, b: pf.b.name, len: pf.len, max: pf.max })
                     : pf.type === 'noFiberPort' ? I18N.t('sim.cap.noFiberPort', { a: pf.a.name, b: pf.b.name, name: pf.noPort.name })
                         : pf.type === 'wifiOff' ? I18N.t('sim.cap.wifiOff', { name: pf.dev.name })
@@ -3233,12 +3328,13 @@
         }
         function physicalFaultLog(pf) {
             return pf.type === 'broken' ? I18N.t('sim.log.brokenCable', { a: pf.a.name, b: pf.b.name })
+                : pf.type === 'wifiRange' ? I18N.t('sim.log.wifiRange', { name: pf.dev.name, ap: pf.ap.name })
                 : pf.type === 'tooLong' ? I18N.t('sim.log.cableTooLong', { a: pf.a.name, b: pf.b.name })
                     : pf.type === 'noFiberPort' ? I18N.t('sim.log.noFiberPort', { a: pf.a.name, b: pf.b.name })
                         : pf.type === 'wifiOff' ? I18N.t('sim.log.wifiOff', { name: pf.dev.name })
                             : I18N.t('sim.log.wifiNotJoined', { name: pf.dev.name });
         }
-        const isLinkFault = pf => pf.type === 'broken' || pf.type === 'tooLong' || pf.type === 'noFiberPort';
+        const isLinkFault = pf => pf.type === 'broken' || pf.type === 'tooLong' || pf.type === 'noFiberPort' || pf.type === 'wifiRange';
         function setCableBroken(fromId, toId, broken) {
             const c = state.connections.find(c => (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId));
             if (!c || c.type === 'wifi') return false;
@@ -4933,6 +5029,80 @@
         }
         function removeCableFromModal() { const e = cableModalEdit; closeCableModal(); if (e) deleteCable(e.from, e.to); }
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cable-modal')) closeCableModal(); });
+        // ===== Ventana del enlace WiFi (doble clic sobre la línea punteada) =====
+        function openWifiModal(fromId, toId) {
+            const conn = connBetween(fromId, toId); if (!conn || conn.type !== 'wifi') return;
+            const li = linkInfo(conn); if (!li || !li.ap) return;
+            closeCableModal(); cableModalEdit = { from: conn.from, to: conn.to, wifi: true };
+            const radio = wifiRadio(li.ap), field = 'w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 mt-1 nsx-field';
+            const el = document.createElement('div');
+            el.id = 'cable-modal'; el.className = 'nsx-backdrop';
+            el.addEventListener('mousedown', e => { if (e.target === el) closeCableModal(); });
+            const stdOpts = WIFI_ORDER.map(k => `<option value="${k}" ${k === radio.std ? 'selected' : ''}>${WIFI_STANDARDS[k].name} (${WIFI_STANDARDS[k].tech})</option>`).join('');
+            el.innerHTML = `
+                <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+                        <div><div class="text-sm font-bold text-slate-100"><i class="fa-solid fa-wifi text-emerald-400 mr-2"></i>${I18N.t('wifi.title')}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(li.client.name)} ↔ ${escapeHtml(li.ap.name)}</div></div>
+                        <button onclick="closeCableModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="px-5 py-4 space-y-3 text-xs">
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="block"><span class="text-slate-400">${I18N.t('wifi.standard')}</span><select id="wf-std" class="${field}" oninput="updateWifiSummary()">${stdOpts}</select></label>
+                            <label class="block"><span class="text-slate-400">${I18N.t('wifi.band')}</span><select id="wf-band" class="${field}" oninput="updateWifiSummary()"><option value="2.4" ${radio.band === '2.4' ? 'selected' : ''}>${I18N.t('wifi.band24')}</option><option value="5" ${radio.band === '5' ? 'selected' : ''}>${I18N.t('wifi.band5')}</option></select></label>
+                        </div>
+                        <div id="wf-summary" class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1"></div>
+                        <p class="text-[11px] text-slate-500">${I18N.t('wifi.applyNote', { name: escapeHtml(li.ap.name) })}</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 px-5 py-4 border-t border-slate-800">
+                        <button onclick="closeCableModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">${I18N.t('cable.cancel')}</button>
+                        <button onclick="applyWifiModal()" class="nsx-btn-primary px-4 py-2 rounded-lg font-semibold text-xs">${I18N.t('cable.apply')}</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(el); updateWifiSummary();
+        }
+        function readWifiDraft() {
+            const stdSel = document.getElementById('wf-std'), bandSel = document.getElementById('wf-band'), std = stdSel.value;
+            [...bandSel.options].forEach(o => { o.disabled = !WIFI_STANDARDS[std].bands[o.value]; });
+            if (!WIFI_STANDARDS[std].bands[bandSel.value]) bandSel.value = Object.keys(WIFI_STANDARDS[std].bands)[0];
+            return { std, band: bandSel.value };
+        }
+        function updateWifiSummary() {
+            if (!cableModalEdit || !cableModalEdit.wifi || !document.getElementById('wf-summary')) return;
+            const conn = connBetween(cableModalEdit.from, cableModalEdit.to), li = conn && linkInfo(conn); if (!li || !li.ap) return;
+            const d = readWifiDraft(), wc = wifiCalc(li.ap, li.client, d);
+            const row = (k, v, cls) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${k}</span><span class="${cls || 'text-slate-100'} font-semibold text-right">${v}</span></div>`;
+            const sigName = I18N.t('wifi.sig' + wc.signal.charAt(0).toUpperCase() + wc.signal.slice(1));
+            const sigCls = wc.signal === 'none' ? 'text-rose-400' : wc.signal === 'weak' ? 'text-amber-400' : 'text-emerald-400';
+            const limitTxt = wc.down ? '' : wc.limit === 'distance' ? I18N.t('wifi.limitDistance') : wc.limit === 'client' ? I18N.t('wifi.limitClient', { name: li.client.name }) : I18N.t('wifi.limitStandard');
+            const warn = [];
+            if (wc.down) warn.push(['rose', I18N.t('wifi.warnOut', { name: li.client.name, dist: Math.round(wc.dist), range: wc.range })]);
+            warn.push(['slate', I18N.t('wifi.tipBands')]);
+            document.getElementById('wf-summary').innerHTML =
+                row(I18N.t('wifi.distance'), `${Math.round(wc.dist)} m`) +
+                row(I18N.t('wifi.range'), `${wc.range} m`) +
+                row(I18N.t('wifi.signal'), sigName, sigCls) +
+                row(I18N.t('wifi.maxSpeed'), fmtSpeed(wc.rate)) +
+                row(I18N.t('wifi.linkSpeed'), wc.down ? '—' : `${fmtSpeed(wc.speed)} <span class="text-slate-400" style="font-weight:400">(${limitTxt})</span>`, wc.down ? 'text-rose-400' : 'text-emerald-400') +
+                warn.map(([c, t]) => `<div class="text-${c}-400 pt-1"><i class="fa-solid fa-circle-info mr-1"></i>${t}</div>`).join('');
+        }
+        function applyWifiModal() {
+            if (!cableModalEdit || !cableModalEdit.wifi) return;
+            const conn = connBetween(cableModalEdit.from, cableModalEdit.to), li = conn && linkInfo(conn); if (!li || !li.ap) { closeCableModal(); return; }
+            const d = readWifiDraft(); li.ap.wifiStandard = d.std; li.ap.wifiBand = d.band;
+            closeCableModal(); reevaluateNetworkState();
+            showToast(I18N.t('toast.wifiUpdated', { std: WIFI_STANDARDS[d.std].name, band: d.band === '5' ? '5 GHz' : '2,4 GHz' }), 'success');
+        }
+        // Estándar y banda desde los ajustes del router (no desconecta a los equipos).
+        function setWifiRadio(routerId, field, value) {
+            const r = state.devices.find(d => d.id === routerId); if (!r) return;
+            const radio = wifiRadio(r);
+            if (field === 'wifiStandard' && WIFI_STANDARDS[value]) { r.wifiStandard = value; if (!WIFI_STANDARDS[value].bands[radio.band]) r.wifiBand = Object.keys(WIFI_STANDARDS[value].bands)[0]; }
+            if (field === 'wifiBand' && (value === '2.4' || value === '5') && WIFI_STANDARDS[radio.std].bands[value]) r.wifiBand = value;
+            reevaluateNetworkState();
+            const body = document.getElementById('modal-body'); if (body) renderDhcpWifiTab(body, r);
+            const now = wifiRadio(r); showToast(I18N.t('toast.wifiUpdated', { std: WIFI_STANDARDS[now.std].name, band: now.band === '5' ? '5 GHz' : '2,4 GHz' }), 'success');
+        }
         // Tipo de cable que se usará al conectar con la herramienta «Conectar Cable».
         function renderCableTypeSelect() {
             const sel = document.getElementById('cable-type-select'); if (!sel) return;

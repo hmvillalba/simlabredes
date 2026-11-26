@@ -13,7 +13,8 @@ Qué comprueba, abriendo index.html con file:// y sin internet:
      dice la causa correcta, se resuelven con el arreglo indicado y después la simulación funciona.
   4. Cables (Cat 5 a 7, UTP/STP, fibra): velocidad real, alcance, puertos de fibra, interferencia, actividades de cableado
      y la ventana de propiedades del cable (doble clic).
-  5. Sin errores de JavaScript.
+  5. WiFi (WiFi 4/5/6, 2,4 y 5 GHz, distancia y señal), actividades de WiFi y la ventana del enlace.
+  6. Sin errores de JavaScript.
 Sale con código distinto de 0 si algo falla.
 """
 import json, pathlib, sys
@@ -204,6 +205,48 @@ with sync_playwright() as p:
     pg.evaluate("handleCableClick(window.__f.r); handleCableClick(window.__f.i)")
     check(pg.evaluate("state.connections.length === 1 && linkInfo(state.connections[0]).speed === 1000"), 'la fibra debe poder unir el router WiFi con Internet (ISP), a 1 Gbps')
     pg.select_option('#cable-type-select', 'cat5e')
+    # ---- WiFi: estándar, banda, distancia y señal ----
+    pg.evaluate("buildWifiRange({ std: 'n', band: '2.4', dist: 10 }); renderDevices(); renderCables();")
+    def wcalc(std, band, dist, client='laptop'):
+        return pg.evaluate("""([std, band, dist, client]) => { const r = state.devices.find(d => d.type === 'router'), c = state.devices.find(d => d.name === 'Notebook_2');
+            c.type = client; r.wifiStandard = std; r.wifiBand = band; c.x = r.x + Math.round(dist * PX_PER_M); c.y = r.y; const li = linkInfo(connBetween(r.id, c.id));
+            return { signal: li.signal, speed: li.speed, down: li.down }; }""", [std, band, dist, client])
+    WCASES = [('n', '2.4', 10, 'laptop', 'excellent', 150), ('n', '2.4', 30, 'laptop', 'good', 105), ('n', '2.4', 40, 'laptop', 'weak', 53), ('n', '2.4', 50, 'laptop', 'none', 0),
+              ('ac', '5', 10, 'laptop', 'excellent', 866), ('ac', '5', 30, 'laptop', 'none', 0), ('ax', '5', 20, 'laptop', 'good', 840), ('ax', '2.4', 20, 'laptop', 'excellent', 574), ('ax', '2.4', 35, 'laptop', 'good', 402),
+              ('ax', '5', 10, 'tv', 'excellent', 300)]  # la TV solo entiende WiFi 4: 300 Mbps en 5 GHz
+    for std, band, dist, client, sig, speed in WCASES:
+        r = wcalc(std, band, dist, client)
+        check(r['signal'] == sig and r['speed'] == speed, f"WiFi {std} {band} GHz a {dist} m ({client}): esperado {sig}/{speed} Mbps y fue {r}")
+    # actividades de WiFi: empiezan fallando, el mensaje dice la causa y se resuelven
+    MOVE = "{ const nb = state.devices.find(d => d.name === 'Notebook_2'), r = state.devices.find(d => d.type === 'router'); nb.x = r.x + 300; reevaluateNetworkState(); renderCables(); }"
+    RADIO = lambda f, v: "{ const r = state.devices.find(d => d.type === 'router'); setWifiRadio(r.id, '%s', '%s'); }" % (f, v)
+    WIFI_STEPS = {28: [('a 52 m', MOVE)], 29: [('a 35 m', RADIO('wifiBand', '2.4'))], 30: [('150 Mbps', RADIO('wifiStandard', 'ax'))], 31: [('a 52 m', MOVE), ('105 Mbps', RADIO('wifiStandard', 'ax'))]}
+    for mode in ('advanced', 'simple'):
+        for idx, steps in WIFI_STEPS.items():
+            pg.evaluate("i => { const g = ACTIVITIES[i].build(); renderDevices(); renderCables(); updateTrafficSelectors(); document.getElementById('traffic-mode').value = '%s'; applySimMode(false); window.__g = g.map(([a, b, s]) => [a.id, b.id, s]); }" % mode, idx)
+            for n, (expected, fix) in enumerate(steps):
+                f = pg.evaluate("(() => { const f = failureFor(window.__g); return f ? f.m : null; })()")
+                check(f is not None and expected in f, f"[{mode}] actividad {idx + 1}, paso {n + 1}: el mensaje debía contener «{expected}» y fue: {f}")
+                r = pg.evaluate(RUN, [pg.evaluate("window.__g[0][0]"), pg.evaluate("window.__g[0][1]"), 'ICMP'])
+                if n == 0 and idx in (28, 29, 31): check(not r['ok'] and 'Notebook_2' in r['red'], f"[{mode}] actividad {idx + 1}: sin señal la simulación debe fallar marcando la notebook ({r})")
+                pg.evaluate(fix)
+            f = pg.evaluate("(() => { const f = failureFor(window.__g); return f ? f.m : null; })()")
+            check(f is None, f"[{mode}] actividad {idx + 1}: tras los arreglos todavía falla: {f}")
+            r = pg.evaluate(RUN, [pg.evaluate("window.__g[0][0]"), pg.evaluate("window.__g[0][1]"), 'ICMP']); check(r['ok'], f"[{mode}] actividad {idx + 1}: la simulación debía funcionar tras los arreglos")
+    # al soltar un equipo fuera de alcance se pierde el DHCP (169.254.x.x) y al volver se recupera
+    pg.evaluate("buildWifiRange({ dist: 10 })")
+    ip1 = pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').ip")
+    pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').x += 600; reevaluateNetworkState();")
+    ip2 = pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').ip")
+    pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').x -= 600; reevaluateNetworkState();")
+    ip3 = pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').ip")
+    check(ip1.startswith('192.168.') and ip2.startswith('169.254.') and ip3 == ip1, f"el DHCP debe perderse fuera de alcance y recuperarse al volver ({ip1} / {ip2} / {ip3})")
+    # interfaz: doble clic sobre el enlace WiFi abre su ventana y Aplicar cambia el estándar del router
+    pg.evaluate("buildWifiRange({ dist: 12 }); renderDevices(); renderCables(); document.getElementById('tour-overlay')?.remove(); typeof endTour === 'function' && endTour();")
+    pg.dispatch_event('#network-svg g:has(line[stroke-dasharray="6 6"]) >> nth=0', 'dblclick')
+    check(pg.evaluate("!!document.getElementById('wf-summary')"), 'el doble clic sobre el enlace WiFi debe abrir su ventana')
+    pg.select_option('#wf-std', 'ax'); pg.click("#cable-modal button:has-text('Aplicar')", force=True)
+    check(pg.evaluate("state.devices.find(d => d.type === 'router').wifiStandard === 'ax' && !document.getElementById('cable-modal')"), 'Aplicar debe guardar el estándar WiFi del router')
     check(not errs, 'errores de JavaScript: ' + '; '.join(errs[:3]))
     b.close()
 
