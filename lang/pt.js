@@ -245,6 +245,7 @@ window.I18N_DICTS.pt = {
         },
         // Avisos sobre a tela e linhas do log de tráfego.
         cap: {
+            noAntenna: 'O enlace com antena entre {a} e {b} não serve: {name} não pode usar antena direcional.',
             wifiRange: '{name} está fora do alcance de {ap} ({dist} m, máximo {range} m): sem sinal.',
             cableTooLong: 'O cabo entre {a} e {b} mede {len} m e seu alcance é de {max} m: o sinal não chega.',
             noFiberPort: 'O cabo de fibra entre {a} e {b} não serve: {name} não tem porta de fibra.',
@@ -263,6 +264,7 @@ window.I18N_DICTS.pt = {
             dnsWrongHost: 'O nome {name} aponta para {real} ({ip}), não para {dest}. A página é pedida a {real}.'
         },
         log: {
+            noAntenna: 'FALHA: Antena incompatível entre {a} e {b}.',
             wifiRange: 'FALHA: {name} está fora do alcance de {ap}.',
             cableTooLong: 'FALHA: Cabo comprido demais entre {a} e {b}.',
             noFiberPort: 'FALHA: Portas de fibra incompatíveis entre {a} e {b}.',
@@ -568,12 +570,43 @@ window.I18N_DICTS.pt = {
                 title: 'WiFi, tudo junto',
                 story: 'O Notebook_2 está longe do roteador, sem sinal, e além disso precisa chegar a 300 Mbps quando conectar.',
                 hint: 'Resolva por etapas: primeiro a distância (aproxime-o), depois a velocidade (padrão e banda). Use o diagnóstico para ver o que falha agora.'
+            },
+            33: {
+                title: 'Poucas portas',
+                story: 'O switch da sala tem 4 portas e todas estão ocupadas, mas é preciso conectar também o PC_5 para que ele se comunique com o PC_1.',
+                hint: 'Tente conectar o PC_5 ao switch: se não houver portas livres, abra as propriedades do switch, vá à aba Portas e aumente a quantidade.'
+            },
+            34: {
+                title: 'Segundo roteador como ponto de acesso',
+                story: 'Um segundo roteador foi adicionado à sala, ligado ao principal por uma porta LAN. O notebook entra no WiFi dele mas não consegue se comunicar com PC_Principal.',
+                hint: 'Um roteador pode funcionar como ponto de acesso: desative o DHCP dele (aba DHCP e WiFi) e deixe o cabo em uma porta LAN. Assim o notebook recebe o IP do roteador principal.'
+            },
+            35: {
+                title: 'O ISP na porta errada',
+                story: 'O cabo do provedor de Internet está ligado a uma porta LAN do roteador, e o PC não sai para a Internet.',
+                hint: 'Um roteador tem uma porta WAN para se ligar à Internet e várias LAN para a sua rede. Abra a aba Portas do roteador e mova o cabo da Internet para a porta WAN.'
+            },
+            36: {
+                title: 'Segundo roteador em modo roteador',
+                story: 'Há um segundo roteador com rede própria para a sala, mas o PC_Aula não chega à Internet.',
+                hint: 'Para ser um roteador de verdade, a porta WAN dele deve ligar-se ao roteador principal (na aba Portas mova esse cabo para a WAN). Você verá que ele recebe um IP do roteador de cima.'
+            },
+            37: {
+                title: 'Canal saturado',
+                story: 'O roteador do vizinho está bem perto e usa o mesmo canal que o da sala: o notebook tem bom sinal, mas a velocidade cai pela metade. É preciso chegar a 150 Mbps.',
+                hint: 'Duas redes próximas no mesmo canal de 2,4 GHz se sobrepõem. Abra os ajustes WiFi do roteador da sala (ou dê um duplo clique no enlace WiFi) e escolha outro canal: 1, 6 e 11 não se sobrepõem.'
+            },
+            38: {
+                title: 'Prédios a 400 m',
+                story: 'O switch do segundo prédio está a 400 m do roteador e o cabo Cat 6 que os une não passa sinal.',
+                hint: 'Nenhum cabo de cobre chega tão longe (100 m). Dê um duplo clique no cabo e escolha fibra monomodo (até 10 km) ou uma antena direcional (até 3 km, sem cabo).'
             }
         }
     },
 
     // Fase 3 · zona 4 — mensagens dinâmicas (toasts e diagnósticos):
     toast: {
+        antennaNeedsPorts: '{name} não pode usar antena direcional: só é usada entre switches, roteadores, servidores e a Internet.',
         wifiUpdated: 'Rede WiFi atualizada: {std}, {band}.',
         fiberNeedsPorts: '{name} não tem porta de fibra para esta conexão: a fibra só liga switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet).',
         cableUpdated: 'Cabo atualizado: {type}, {len} m, {speed}.',
@@ -600,6 +633,11 @@ window.I18N_DICTS.pt = {
         activitySolved: 'Atividade resolvida!'
     },
     cable: {
+        reasonWifiChannel: 'compartilha o canal {ch} com {name}',
+        antenna: 'Antena direcional',
+        antennaHint: 'Antena: só entre equipamentos de rede (switches, roteadores, servidores, Internet). Os equipamentos em cinza não podem usá-la.',
+        noAntennaOpt: '{name} não pode usar antena',
+        warnNoAntenna: '{name} não pode usar antena direcional: só os equipamentos de rede.',
         reasonWifiDist: 'o sinal WiFi está fraco a {dist} m e a velocidade cai para {speed}',
         fiberHint: 'Fibra: só entre switches, roteadores de várias redes, servidores e a Internet (o roteador WiFi, só para a Internet). Os equipamentos em cinza não têm porta de fibra.',
         newType: 'Tipo de cabo para os cabos novos',
@@ -636,6 +674,9 @@ window.I18N_DICTS.pt = {
     },
 
     wifi: {
+        channel: 'Canal',
+        limitChannel: 'limitada por um canal compartilhado',
+        warnChannel: 'O canal {ch} é compartilhado com {name}: a velocidade cai pela metade. Use os canais 1, 6 e 11 para que não se sobreponham.',
         title: 'Enlace WiFi',
         standard: 'Padrão WiFi',
         band: 'Banda',
@@ -660,7 +701,38 @@ window.I18N_DICTS.pt = {
         rangeNote: 'Alcance aproximado: {range} m (cada 10 pixels do lienço equivalem a 1 metro).',
     },
 
+    ports: {
+        wan: 'WAN',
+        lan: 'LAN {n}',
+        iface: 'Interface {n}',
+        portN: 'Porta {n}',
+        free: 'livre',
+        count: 'Quantidade de portas',
+        lanCount: 'Portas LAN',
+        port: 'Porta',
+        connectedTo: 'Conectado a',
+        moveTo: 'Mover para',
+        mode: 'Modo',
+        modeRouter: 'Roteador',
+        modeAp: 'Ponto de acesso',
+        modeRouterHint: 'A porta WAN liga-se à Internet ou a outro roteador. As portas LAN formam o switch da sua rede.',
+        modeApHint: 'DHCP desativado e sem cabo na porta WAN: funciona como ponto de acesso, um switch com WiFi. Os equipamentos recebem o IP do roteador principal.',
+        wanIp: 'IP da porta WAN',
+        noFree: 'Não restam portas livres em {name}. Você pode adicionar mais na aba Portas dele.',
+        hostOne: '{name} tem apenas uma porta e ela já está ocupada.',
+        cannotShrink: 'Não é possível reduzir: há um cabo na porta {n}.',
+        countChanged: '{name} agora tem {n} portas.',
+        moved: 'Cabo movido para {port}.',
+        cascadeHint: 'Os dois roteadores ficaram unidos por portas LAN: se você desativar o DHCP do segundo, ele funciona como ponto de acesso. Para o modo roteador, mova essa ponta para a porta WAN na aba Portas.',
+        apIpWarn: 'Como ponto de acesso, o IP dele ({ip}) deveria ser da rede do roteador principal (por exemplo 192.168.1.2).',
+        cablePorts: 'Portas conectadas',
+    },
+
     diag: {
+        noAntenna: 'O enlace com antena entre {a} e {b} não serve: {name} é um equipamento final e não pode usar antena direcional.',
+        natInbound: '{name} usa NAT: de fora não é possível iniciar uma conexão para a rede dele, só sair. É preciso redirecionamento de portas ou uma VPN.',
+        noWan: '{name} não tem saída: a porta WAN dele não está ligada à Internet.',
+        wanNoIp: '{name} não obteve IP na porta WAN: o roteador de cima não lhe deu endereço (verifique o DHCP dele).',
         wifiRange: '{name} está a {dist} m de {ap} e o alcance é de {range} m: sem sinal WiFi.',
         cableTooLong: 'O cabo entre {a} e {b} mede {len} m e um cabo {type} só alcança {max} m: o sinal não chega. É preciso usar outro tipo de cabo (por exemplo, fibra).',
         noFiberPort: 'O cabo entre {a} e {b} é de fibra, mas {name} não tem porta de fibra.',
@@ -908,6 +980,7 @@ window.I18N_DICTS.pt = {
     dev: {
         subtitle: 'Tipo: {type}{layer} | MAC: {mac}',
         tab: {
+            ports: 'Portas',
             layer: 'Modo de Camada (L2/L3)',
             ip: 'Configuração de IP',
             ipSvi: 'Configuração de IP / SVI',

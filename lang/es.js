@@ -336,6 +336,7 @@ window.I18N_DICTS.es = {
     dev: {
         subtitle: 'Tipo: {type}{layer} | MAC: {mac}',
         tab: {
+            ports: 'Puertos',
             layer: 'Modo de Capa (L2/L3)',
             ip: 'Configuración IP',
             ipSvi: 'Configuración IP / SVI',
@@ -526,6 +527,7 @@ window.I18N_DICTS.es = {
         cleared: 'Área de trabajo limpiada'
     },
     toast: {
+        antennaNeedsPorts: '{name} no puede usar una antena direccional: solo se usa entre switches, routers, servidores e Internet.',
         wifiUpdated: 'Red WiFi actualizada: {std}, {band}.',
         fiberNeedsPorts: '{name} no tiene puerto de fibra para esta conexión: la fibra solo une switches, routers de varias redes, servidores e Internet (el router WiFi, solo hacia Internet).',
         cableUpdated: 'Cable actualizado: {type}, {len} m, {speed}.',
@@ -552,6 +554,11 @@ window.I18N_DICTS.es = {
         activitySolved: '¡Actividad resuelta!'
     },
     cable: {
+        reasonWifiChannel: 'comparte el canal {ch} con {name}',
+        antenna: 'Antena direccional',
+        antennaHint: 'Antena: solo entre equipos de red (switches, routers, servidores, Internet). Los equipos en gris no pueden usarla.',
+        noAntennaOpt: '{name} no puede usar antena',
+        warnNoAntenna: '{name} no puede usar una antena direccional: solo los equipos de red.',
         reasonWifiDist: 'la señal WiFi es débil a {dist} m y la velocidad baja a {speed}',
         fiberHint: 'Fibra: solo entre switches, routers de varias redes, servidores e Internet (el router WiFi, solo hacia Internet). Los equipos en gris no tienen puerto de fibra.',
         newType: 'Tipo de cable para los cables nuevos',
@@ -588,6 +595,9 @@ window.I18N_DICTS.es = {
     },
 
     wifi: {
+        channel: 'Canal',
+        limitChannel: 'limitada por un canal compartido',
+        warnChannel: 'El canal {ch} se comparte con {name}: la velocidad se reduce a la mitad. Usa los canales 1, 6 y 11 para que no se pisen.',
         title: 'Enlace WiFi',
         standard: 'Estándar WiFi',
         band: 'Banda',
@@ -612,7 +622,38 @@ window.I18N_DICTS.es = {
         rangeNote: 'Alcance aproximado: {range} m (cada 10 píxeles del lienzo son 1 metro).',
     },
 
+    ports: {
+        wan: 'WAN',
+        lan: 'LAN {n}',
+        iface: 'Interfaz {n}',
+        portN: 'Puerto {n}',
+        free: 'libre',
+        count: 'Cantidad de puertos',
+        lanCount: 'Puertos LAN',
+        port: 'Puerto',
+        connectedTo: 'Conectado a',
+        moveTo: 'Mover a',
+        mode: 'Modo',
+        modeRouter: 'Router',
+        modeAp: 'Punto de acceso',
+        modeRouterHint: 'El puerto WAN se conecta a Internet o a otro router. Los puertos LAN forman el switch de su red.',
+        modeApHint: 'DHCP desactivado y sin cable en el puerto WAN: funciona como punto de acceso, un switch con WiFi. Los equipos reciben la IP del router principal.',
+        wanIp: 'IP del puerto WAN',
+        noFree: 'No quedan puertos libres en {name}. Puedes agregar más desde su pestaña Puertos.',
+        hostOne: '{name} solo tiene un puerto y ya está ocupado.',
+        cannotShrink: 'No se puede reducir: hay un cable en el puerto {n}.',
+        countChanged: '{name} ahora tiene {n} puertos.',
+        moved: 'Cable movido a {port}.',
+        cascadeHint: 'Los dos routers quedaron unidos por puertos LAN: si desactivas el DHCP del segundo, funciona como punto de acceso. Para modo router, mueve ese extremo al puerto WAN desde la pestaña Puertos.',
+        apIpWarn: 'Como punto de acceso, su IP ({ip}) debería ser de la red del router principal (por ejemplo 192.168.1.2).',
+        cablePorts: 'Puertos conectados',
+    },
+
     diag: {
+        noAntenna: 'El enlace con antena entre {a} y {b} no sirve: {name} es un equipo final y no puede usar una antena direccional.',
+        natInbound: '{name} usa NAT: desde afuera no se puede iniciar una conexión hacia su red, solo puede salir. Hace falta reenvío de puertos o una VPN.',
+        noWan: '{name} no tiene salida: su puerto WAN no está conectado hacia Internet.',
+        wanNoIp: '{name} no obtuvo IP en su puerto WAN: el router de arriba no le dio dirección (revisa su DHCP).',
         wifiRange: '{name} está a {dist} m de {ap} y su alcance es de {range} m: no hay señal WiFi.',
         cableTooLong: 'El cable entre {a} y {b} mide {len} m y un cable {type} solo llega a {max} m: la señal no alcanza. Hay que usar otro tipo de cable (por ejemplo, fibra).',
         noFiberPort: 'El cable entre {a} y {b} es de fibra, pero {name} no tiene puerto de fibra.',
@@ -769,6 +810,7 @@ window.I18N_DICTS.es = {
         },
         // Carteles (lo que se ve sobre el lienzo) y líneas del log de tráfico.
         cap: {
+            noAntenna: 'El enlace con antena entre {a} y {b} no sirve: {name} no puede usar una antena direccional.',
             wifiRange: '{name} está fuera del alcance de {ap} ({dist} m, máximo {range} m): no hay señal.',
             cableTooLong: 'El cable entre {a} y {b} mide {len} m y su alcance es de {max} m: no llega la señal.',
             noFiberPort: 'El cable de fibra entre {a} y {b} no sirve: {name} no tiene puerto de fibra.',
@@ -787,6 +829,7 @@ window.I18N_DICTS.es = {
             dnsWrongHost: 'El nombre {name} apunta a {real} ({ip}), no a {dest}. La página se pide a {real}.'
         },
         log: {
+            noAntenna: 'FALLO: Antena incompatible entre {a} y {b}.',
             wifiRange: 'FALLO: {name} está fuera del alcance de {ap}.',
             cableTooLong: 'FALLO: Cable demasiado largo entre {a} y {b}.',
             noFiberPort: 'FALLO: Puertos de fibra incompatibles entre {a} y {b}.',
@@ -1090,6 +1133,36 @@ window.I18N_DICTS.es = {
                 title: 'Todo junto en el WiFi',
                 story: 'Notebook_2 está lejos del router, sin señal, y además hace falta que llegue a 300 Mbps cuando se conecte.',
                 hint: 'Resuelve por pasos: primero la distancia (acércala), después la velocidad (estándar y banda). Usa el diagnóstico para ver qué falla ahora.'
+            },
+            33: {
+                title: 'Pocos puertos',
+                story: 'El switch del aula tiene 4 puertos y ya están todos ocupados, pero hay que conectar también a PC_5 para que se comunique con PC_1.',
+                hint: 'Prueba a conectar PC_5 al switch: si no quedan puertos libres, abre las propiedades del switch, entra a la pestaña Puertos y aumenta la cantidad.'
+            },
+            34: {
+                title: 'Segundo router como punto de acceso',
+                story: 'Se agregó un segundo router en el aula, unido al principal por un puerto LAN. La notebook se conecta a su WiFi pero no logra comunicarse con PC_Principal.',
+                hint: 'Un router puede funcionar como punto de acceso: desactiva su DHCP (pestaña DHCP y WiFi) y deja el cable en un puerto LAN. Así la notebook recibe la IP del router principal.'
+            },
+            35: {
+                title: 'El ISP en el puerto equivocado',
+                story: 'El cable del proveedor de Internet está conectado a un puerto LAN del router, y la PC no sale a Internet.',
+                hint: 'Un router tiene un puerto WAN para conectarse a Internet y varios LAN para su red. Abre la pestaña Puertos del router y mueve el cable de Internet al puerto WAN.'
+            },
+            36: {
+                title: 'Segundo router en modo router',
+                story: 'Hay un segundo router con su propia red para el aula, pero PC_Aula no llega a Internet.',
+                hint: 'Para que sea un router de verdad, su puerto WAN debe conectarse al router principal (en la pestaña Puertos mueve ese cable al WAN). Verás que recibe una IP del router de arriba.'
+            },
+            37: {
+                title: 'Canal saturado',
+                story: 'El router del vecino está muy cerca y usa el mismo canal que el del aula: la notebook tiene buena señal pero la velocidad se reduce a la mitad. Hace falta llegar a 150 Mbps.',
+                hint: 'Dos redes cercanas en el mismo canal de 2,4 GHz se pisan. Entra a los ajustes WiFi del router del aula (o haz doble clic sobre el enlace WiFi) y elige otro canal: 1, 6 y 11 no se pisan entre sí.'
+            },
+            38: {
+                title: 'Edificios a 400 m',
+                story: 'El switch del segundo edificio está a 400 m del router y el cable Cat 6 que los une no da señal.',
+                hint: 'Ningún cable de cobre llega tan lejos (100 m). Haz doble clic sobre el cable y elige fibra monomodo (hasta 10 km) o una antena direccional (hasta 3 km, sin cable).'
             }
         }
     },

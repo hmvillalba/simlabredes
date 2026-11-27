@@ -325,6 +325,7 @@ window.I18N_DICTS.fr = {
     dev: {
         subtitle: 'Type : {type}{layer} | MAC : {mac}',
         tab: {
+            ports: 'Ports',
             layer: 'Mode de couche (L2/L3)',
             ip: 'Configuration IP',
             ipSvi: 'Configuration IP / SVI',
@@ -515,6 +516,7 @@ window.I18N_DICTS.fr = {
         cleared: 'Zone de travail nettoyée'
     },
     toast: {
+        antennaNeedsPorts: '{name} ne peut pas utiliser d’antenne directionnelle : elle ne s’utilise qu’entre switches, routeurs, serveurs et Internet.',
         wifiUpdated: 'Réseau WiFi mis à jour : {std}, {band}.',
         fiberNeedsPorts: '{name} n’a pas de port fibre pour cette connexion : la fibre ne relie que des switches, des routeurs multi-réseaux, des serveurs et Internet (le routeur WiFi, seulement vers Internet).',
         cableUpdated: 'Câble mis à jour : {type}, {len} m, {speed}.',
@@ -541,6 +543,11 @@ window.I18N_DICTS.fr = {
         activitySolved: 'Activité résolue !'
     },
     cable: {
+        reasonWifiChannel: 'il partage le canal {ch} avec {name}',
+        antenna: 'Antenne directionnelle',
+        antennaHint: 'Antenne : uniquement entre équipements réseau (switches, routeurs, serveurs, Internet). Les appareils grisés ne peuvent pas l’utiliser.',
+        noAntennaOpt: '{name} ne peut pas utiliser d’antenne',
+        warnNoAntenna: '{name} ne peut pas utiliser d’antenne directionnelle : seuls les équipements réseau le peuvent.',
         reasonWifiDist: 'le signal WiFi est faible à {dist} m et le débit tombe à {speed}',
         fiberHint: 'Fibre : uniquement entre switches, routeurs multi-réseaux, serveurs et Internet (le routeur WiFi, seulement vers Internet). Les appareils grisés n’ont pas de port fibre.',
         newType: 'Type de câble pour les nouveaux câbles',
@@ -577,6 +584,9 @@ window.I18N_DICTS.fr = {
     },
 
     wifi: {
+        channel: 'Canal',
+        limitChannel: 'limité par un canal partagé',
+        warnChannel: 'Le canal {ch} est partagé avec {name} : le débit est divisé par deux. Utilisez les canaux 1, 6 et 11 pour qu’ils ne se chevauchent pas.',
         title: 'Liaison WiFi',
         standard: 'Norme WiFi',
         band: 'Bande',
@@ -601,7 +611,38 @@ window.I18N_DICTS.fr = {
         rangeNote: 'Portée approximative : {range} m (10 pixels du canevas = 1 mètre).',
     },
 
+    ports: {
+        wan: 'WAN',
+        lan: 'LAN {n}',
+        iface: 'Interface {n}',
+        portN: 'Port {n}',
+        free: 'libre',
+        count: 'Nombre de ports',
+        lanCount: 'Ports LAN',
+        port: 'Port',
+        connectedTo: 'Connecté à',
+        moveTo: 'Déplacer vers',
+        mode: 'Mode',
+        modeRouter: 'Routeur',
+        modeAp: 'Point d’accès',
+        modeRouterHint: 'Le port WAN se branche à Internet ou à un autre routeur. Les ports LAN forment le switch de son réseau.',
+        modeApHint: 'DHCP désactivé et aucun câble sur le port WAN : il fonctionne comme point d’accès, un switch avec WiFi. Les appareils reçoivent leur IP du routeur principal.',
+        wanIp: 'IP du port WAN',
+        noFree: 'Il ne reste aucun port libre sur {name}. Vous pouvez en ajouter depuis son onglet Ports.',
+        hostOne: '{name} n’a qu’un seul port et il est déjà utilisé.',
+        cannotShrink: 'Impossible de réduire : il y a un câble sur le port {n}.',
+        countChanged: '{name} a maintenant {n} ports.',
+        moved: 'Câble déplacé vers {port}.',
+        cascadeHint: 'Les deux routeurs sont reliés par des ports LAN : si vous désactivez le DHCP du second, il fonctionne comme point d’accès. Pour le mode routeur, déplacez cette extrémité vers le port WAN depuis l’onglet Ports.',
+        apIpWarn: 'En point d’accès, son IP ({ip}) devrait appartenir au réseau du routeur principal (par exemple 192.168.1.2).',
+        cablePorts: 'Ports connectés',
+    },
+
     diag: {
+        noAntenna: 'La liaison par antenne entre {a} et {b} est inutilisable : {name} est un équipement final et ne peut pas utiliser d’antenne directionnelle.',
+        natInbound: '{name} utilise le NAT : on ne peut pas ouvrir de connexion depuis l’extérieur vers son réseau, seulement en sortir. Il faut une redirection de ports ou un VPN.',
+        noWan: '{name} n’a pas de sortie : son port WAN n’est pas relié à Internet.',
+        wanNoIp: '{name} n’a obtenu aucune IP sur son port WAN : le routeur du dessus ne lui a pas donné d’adresse (vérifiez son DHCP).',
         wifiRange: '{name} est à {dist} m de {ap} pour une portée de {range} m : pas de signal WiFi.',
         cableTooLong: 'Le câble entre {a} et {b} mesure {len} m et un câble {type} ne va que jusqu’à {max} m : le signal n’arrive pas. Il faut un autre type de câble (par exemple, la fibre).',
         noFiberPort: 'Le câble entre {a} et {b} est en fibre, mais {name} n’a pas de port fibre.',
@@ -758,6 +799,7 @@ window.I18N_DICTS.fr = {
         },
         // Messages (ce qu’on voit sur le canevas) et lignes du journal de trafic.
         cap: {
+            noAntenna: 'La liaison par antenne entre {a} et {b} est inutilisable : {name} ne peut pas utiliser d’antenne directionnelle.',
             wifiRange: '{name} est hors de portée de {ap} ({dist} m, maximum {range} m) : pas de signal.',
             cableTooLong: 'Le câble entre {a} et {b} mesure {len} m pour une portée de {max} m : pas de signal.',
             noFiberPort: 'Le câble en fibre entre {a} et {b} est inutilisable : {name} n’a pas de port fibre.',
@@ -776,6 +818,7 @@ window.I18N_DICTS.fr = {
             dnsWrongHost: 'Le nom {name} pointe vers {real} ({ip}), pas vers {dest}. La page est demandée à {real}.'
         },
         log: {
+            noAntenna: 'ÉCHEC : Antenne incompatible entre {a} et {b}.',
             wifiRange: 'ÉCHEC : {name} est hors de portée de {ap}.',
             cableTooLong: 'ÉCHEC : Câble trop long entre {a} et {b}.',
             noFiberPort: 'ÉCHEC : Ports fibre incompatibles entre {a} et {b}.',
@@ -1079,6 +1122,36 @@ window.I18N_DICTS.fr = {
                 title: 'WiFi : tout en même temps',
                 story: 'Notebook_2 est loin du routeur, sans signal, et doit en plus atteindre 300 Mbps une fois connecté.',
                 hint: 'Résolvez par étapes : d’abord la distance (rapprochez-le), puis le débit (norme et bande). Utilisez le diagnostic pour voir ce qui échoue maintenant.'
+            },
+            33: {
+                title: 'Pas assez de ports',
+                story: 'Le switch de la salle a 4 ports et ils sont tous occupés, mais il faut aussi connecter PC_5 pour qu’il communique avec PC_1.',
+                hint: 'Essayez de connecter PC_5 au switch : s’il n’y a plus de port libre, ouvrez les propriétés du switch, allez dans l’onglet Ports et augmentez le nombre.'
+            },
+            34: {
+                title: 'Deuxième routeur en point d’accès',
+                story: 'Un deuxième routeur a été ajouté dans la salle, relié au principal par un port LAN. Le portable rejoint son WiFi mais ne joint pas PC_Principal.',
+                hint: 'Un routeur peut fonctionner comme point d’accès : désactivez son DHCP (onglet DHCP et WiFi) et laissez le câble sur un port LAN. Ainsi le portable reçoit son IP du routeur principal.'
+            },
+            35: {
+                title: 'Le FAI sur le mauvais port',
+                story: 'Le câble du fournisseur d’accès est branché sur un port LAN du routeur et le PC n’accède pas à Internet.',
+                hint: 'Un routeur a un port WAN pour se connecter à Internet et plusieurs ports LAN pour son réseau. Ouvrez l’onglet Ports du routeur et déplacez le câble d’Internet vers le port WAN.'
+            },
+            36: {
+                title: 'Deuxième routeur en mode routeur',
+                story: 'Il y a un deuxième routeur avec son propre réseau pour la salle, mais PC_Aula n’accède pas à Internet.',
+                hint: 'Pour être un vrai routeur, son port WAN doit être relié au routeur principal (dans l’onglet Ports, déplacez ce câble vers le WAN). Vous verrez qu’il reçoit une IP du routeur du dessus.'
+            },
+            37: {
+                title: 'Canal saturé',
+                story: 'Le routeur du voisin est tout proche et utilise le même canal que celui de la salle : le portable a un bon signal mais le débit est divisé par deux. Il faut atteindre 150 Mbps.',
+                hint: 'Deux réseaux proches sur le même canal 2,4 GHz se chevauchent. Ouvrez les réglages WiFi du routeur de la salle (ou double-cliquez sur la liaison WiFi) et choisissez un autre canal : 1, 6 et 11 ne se chevauchent pas.'
+            },
+            38: {
+                title: 'Bâtiments à 400 m',
+                story: 'Le switch du deuxième bâtiment est à 400 m du routeur et le câble Cat 6 qui les relie ne transmet aucun signal.',
+                hint: 'Aucun câble en cuivre ne porte aussi loin (100 m). Double-cliquez sur le câble et choisissez la fibre monomode (jusqu’à 10 km) ou une antenne directionnelle (jusqu’à 3 km, sans câble).'
             }
         }
     },

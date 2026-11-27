@@ -14,7 +14,9 @@ Qué comprueba, abriendo index.html con file:// y sin internet:
   4. Cables (Cat 5 a 7, UTP/STP, fibra): velocidad real, alcance, puertos de fibra, interferencia, actividades de cableado
      y la ventana de propiedades del cable (doble clic).
   5. WiFi (WiFi 4/5/6, 2,4 y 5 GHz, distancia y señal), actividades de WiFi y la ventana del enlace.
-  6. Sin errores de JavaScript.
+  6. Puertos (cantidad, asignación, mover cables), routers en cascada (modo router con NAT y modo punto de acceso),
+     canales WiFi y antena direccional, con sus actividades.
+  7. Sin errores de JavaScript.
 Sale con código distinto de 0 si algo falla.
 """
 import json, pathlib, sys
@@ -173,7 +175,7 @@ with sync_playwright() as p:
     check(pg.evaluate("state.connections.length") == n0, 'un clic simple sobre un cable no debe eliminarlo')
     pg.dispatch_event('#network-svg g:has(line[stroke]) >> nth=0', 'dblclick')
     check(pg.evaluate("!!document.getElementById('cable-modal')"), 'el doble clic sobre el cable debe abrir la ventana de propiedades')
-    pg.evaluate("document.getElementById('tour-overlay')?.remove(); typeof endTour === 'function' && endTour()")
+    pg.evaluate("document.getElementById('tour-card') && (document.getElementById('tour-card').style.display = 'none'); typeof endTour === 'function' && endTour(true)")
     pg.select_option('#cb-type', 'cat6a'); pg.fill('#cb-len', '40'); pg.click("#cable-modal button:has-text('Aplicar')", force=True)
     check(pg.evaluate("!document.getElementById('cable-modal') && state.connections.some(c => c.cable && c.cable.type === 'cat6a' && c.cable.length === 40)"), 'Aplicar debe guardar el tipo y la longitud del cable')
     # cable nuevo elegido en la barra: la fibra solo entre equipos con puerto de fibra
@@ -242,11 +244,100 @@ with sync_playwright() as p:
     ip3 = pg.evaluate("state.devices.find(d => d.name === 'Notebook_2').ip")
     check(ip1.startswith('192.168.') and ip2.startswith('169.254.') and ip3 == ip1, f"el DHCP debe perderse fuera de alcance y recuperarse al volver ({ip1} / {ip2} / {ip3})")
     # interfaz: doble clic sobre el enlace WiFi abre su ventana y Aplicar cambia el estándar del router
-    pg.evaluate("buildWifiRange({ dist: 12 }); renderDevices(); renderCables(); document.getElementById('tour-overlay')?.remove(); typeof endTour === 'function' && endTour();")
+    pg.evaluate("buildWifiRange({ dist: 12 }); renderDevices(); renderCables(); document.getElementById('tour-card')?.classList.add('hidden'); document.getElementById('tour-card') && (document.getElementById('tour-card').style.display = 'none'); typeof endTour === 'function' && endTour(true);")
     pg.dispatch_event('#network-svg g:has(line[stroke-dasharray="6 6"]) >> nth=0', 'dblclick')
     check(pg.evaluate("!!document.getElementById('wf-summary')"), 'el doble clic sobre el enlace WiFi debe abrir su ventana')
     pg.select_option('#wf-std', 'ax'); pg.click("#cable-modal button:has-text('Aplicar')", force=True)
     check(pg.evaluate("state.devices.find(d => d.type === 'router').wifiStandard === 'ax' && !document.getElementById('cable-modal')"), 'Aplicar debe guardar el estándar WiFi del router')
+    # ---- Puertos, routers en cascada (modo router y modo punto de acceso), canales y antena ----
+    def act(i, mode='advanced'):
+        pg.evaluate("i => { const g = ACTIVITIES[i].build(); renderDevices(); renderCables(); updateTrafficSelectors(); document.getElementById('traffic-mode').value = '%s'; applySimMode(false); window.__g = g.map(([a, b, s]) => [a.id, b.id, s]); }" % mode, i=idx_ if False else i) if False else pg.evaluate("i => { const g = ACTIVITIES[i].build(); renderDevices(); renderCables(); updateTrafficSelectors(); document.getElementById('traffic-mode').value = '%s'; applySimMode(false); window.__g = g.map(([a, b, s]) => [a.id, b.id, s]); }" % mode, i)
+    def fail_msg():
+        return pg.evaluate("(() => { const f = failureFor(window.__g); return f ? f.m : null; })()")
+    def goal_ok(proto='ICMP'):
+        return pg.evaluate(RUN, [pg.evaluate("window.__g[0][0]"), pg.evaluate("window.__g[0][1]"), proto])
+    D = lambda name: "state.devices.find(d => d.name === '%s')" % name
+    for mode in ('advanced', 'simple'):
+        # 33: pocos puertos
+        act(32, mode)
+        pg.evaluate("setToolMode('cable'); handleCableClick(%s.id); handleCableClick(%s.id)" % (D('PC_5'), D('Switch_Aula')))
+        check(pg.evaluate("state.connections.length") == 4, f"[{mode}] un switch de 4 puertos lleno no debe aceptar un quinto cable")
+        pg.evaluate("setPortCount(%s.id, 8)" % D('Switch_Aula'))
+        pg.evaluate("setToolMode('cable'); handleCableClick(%s.id); handleCableClick(%s.id)" % (D('PC_5'), D('Switch_Aula')))
+        check(pg.evaluate("state.connections.length") == 5, f"[{mode}] con 8 puertos el quinto cable debe conectarse")
+        check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 33: tras agrandar el switch y conectar la PC debe funcionar ({fail_msg()})")
+        # 34: segundo router como punto de acceso (DHCP apagado) o en modo router (WAN)
+        for fix, label in (("%s.dhcpEnabled = false; reevaluateNetworkState();" % D('Router_Aula'), 'DHCP apagado'), ("{ const b = %s, c = state.connections.find(c => (c.from === b.id || c.to === b.id) && c.type !== 'wifi' && !(c.from === b.id ? c.to : c.from === b.id) ); }" % D('Router_Aula'), None)):
+            if label is None: continue
+            act(33, mode); m = fail_msg()
+            check(m is not None and 'Router_Aula' in m, f"[{mode}] actividad 34: debe fallar por el segundo router ({m})")
+            check(not goal_ok()['ok'], f"[{mode}] actividad 34: la simulación debe fallar al principio")
+            pg.evaluate(fix)
+            check(pg.evaluate("isBridge(%s)" % D('Router_Aula')), f"[{mode}] un router sin DHCP y sin cable en el WAN debe ser punto de acceso")
+            check(pg.evaluate("%s.ip.startsWith('192.168.1.')" % D('Notebook_2')), f"[{mode}] en modo punto de acceso la notebook recibe la IP del router principal")
+            check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 34 ({label}): debe funcionar ({fail_msg()})")
+        # 34 alternativa: pasar el segundo router a modo router moviendo su cable al WAN
+        MOVE_B_WAN = "{ const b = %s, a = %s, c = connBetween(a.id, b.id); moveCablePort(b.id, c.from, c.to, 0); }" % (D('Router_Aula'), D('Router_Principal'))
+        act(33, mode); pg.evaluate(MOVE_B_WAN)
+        check(pg.evaluate("!isBridge(%s) && %s.wanIp.startsWith('192.168.1.')" % (D('Router_Aula'), D('Router_Aula'))), f"[{mode}] el router en modo router recibe su IP WAN del router de arriba")
+        check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 34 (modo router): debe funcionar ({fail_msg()})")
+        # NAT: desde la red principal no se entra a la red del segundo router, pero sí se sale
+        r1 = pg.evaluate(RUN, [pg.evaluate("%s.id" % D('PC_Principal')), pg.evaluate("%s.id" % D('PC_Aula')), 'ICMP'])
+        r2 = pg.evaluate(RUN, [pg.evaluate("%s.id" % D('PC_Aula')), pg.evaluate("%s.id" % D('PC_Principal')), 'ICMP'])
+        check(not r1['ok'] and r2['ok'], f"[{mode}] NAT en cascada: de afuera hacia adentro debe fallar y de adentro hacia afuera funcionar ({r1['ok']}/{r2['ok']})")
+        # 35: el ISP en un puerto LAN
+        act(34, mode); m = fail_msg()
+        check(m is not None and 'WAN' in m and not goal_ok()['ok'], f"[{mode}] actividad 35: debe fallar por el WAN ({m})")
+        pg.evaluate("{ const r = %s, i = state.devices.find(d => d.type === 'cloud'), c = connBetween(r.id, i.id); moveCablePort(r.id, c.from, c.to, 0); }" % D('Router_Aula'))
+        check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 35: con el ISP en el WAN debe funcionar ({fail_msg()})")
+        # 36: segundo router en modo router
+        act(35, mode); m = fail_msg()
+        check(m is not None and 'WAN' in m, f"[{mode}] actividad 36: debe fallar por el WAN ({m})")
+        pg.evaluate(MOVE_B_WAN)
+        check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 36: moviendo el cable al WAN debe funcionar ({fail_msg()})")
+        # 37: canal saturado
+        act(36, mode); m = fail_msg()
+        check(m is not None and 'canal 6' in m, f"[{mode}] actividad 37: debe quejarse del canal compartido ({m})")
+        pg.evaluate("setWifiRadio(%s.id, 'wifiChannel', 1)" % D('Router_WiFi_1'))
+        check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 37: cambiando de canal debe funcionar ({fail_msg()})")
+        # 38: edificios a 400 m: fibra monomodo o antena direccional
+        for cab in ("{ type: 'fiberSM', length: 400 }", "{ type: 'antenna', length: 400 }"):
+            act(37, mode); m = fail_msg()
+            check(m is not None and '400 m' in m, f"[{mode}] actividad 38: debe fallar por la longitud ({m})")
+            pg.evaluate("{ const n = %s; }" % "0")
+            pg.evaluate("{ const r = state.devices.find(d => d.type === 'lrouter'), s = state.devices.find(d => d.name === 'Switch_B'); connBetween(r.id, s.id).cable = %s; reevaluateNetworkState(); }" % cab)
+            check(fail_msg() is None and goal_ok()['ok'], f"[{mode}] actividad 38 ({cab}): debe funcionar ({fail_msg()})")
+    # puertos: asignación, mover cables, no reducir con cables, un solo puerto en los equipos finales
+    pg.evaluate("loadDemoTopology(); reevaluateNetworkState();")
+    bad = pg.evaluate("""() => { const out = []; for (const d of state.devices) { const seen = new Set(); for (const c of state.connections) { if (c.type === 'wifi' || !(c.from === d.id || c.to === d.id)) continue;
+        const pn = connPort(c, d.id); if (!Number.isInteger(pn)) out.push(d.name + ': sin puerto'); else if (seen.has(pn) && d.type !== 'cloud') out.push(d.name + ': puerto repetido ' + pn); seen.add(pn); } } return out; }""")
+    check(not bad, f"los cables de la demo deben tener un puerto cada uno y sin repetir: {bad}")
+    check(pg.evaluate("(() => { const r = state.devices.find(d => d.type === 'router'), c = routerWanConn(r); return !!c && state.devices.find(d => d.id === (c.from === r.id ? c.to : c.from)).type === 'cloud'; })()"), 'el ISP debe quedar en el puerto WAN del router')
+    pg.evaluate("loadDemoTwoNetworks(); reevaluateNetworkState();")
+    sw = pg.evaluate("state.devices.find(d => d.name === 'Switch_A').id"); hi = pg.evaluate("Math.max(...[...usedPorts(state.devices.find(d => d.id === %d)).keys()])" % sw)
+    pg.evaluate("setPortCount(%d, 4)" % sw)
+    check(pg.evaluate("state.devices.find(d => d.id === %d).portCount" % sw) >= hi, 'no se puede reducir la cantidad de puertos por debajo del puerto más alto en uso')
+    pg.evaluate("{ const a = state.devices.find(d => d.name === 'PC_A1'), b = state.devices.find(d => d.name === 'PC_A2'); setToolMode('cable'); handleCableClick(a.id); handleCableClick(b.id); }")
+    check(pg.evaluate("state.connections.filter(c => c.type !== 'wifi' && ((state.devices.find(d => d.id === c.from).name === 'PC_A1') || (state.devices.find(d => d.id === c.to).name === 'PC_A1'))).length") == 1, 'un PC solo tiene un puerto: un segundo cable no debe conectarse')
+    # antena direccional: solo entre equipos de red
+    pg.evaluate("state.devices = []; state.connections = []; state.nextDeviceId = 1; const s1 = createDevice('switch', 200, 200), s2 = createDevice('switch', 700, 200), pc = createDevice('pc', 450, 400); window.__t = { s1: s1.id, s2: s2.id, pc: pc.id }; renderDevices(); renderCables();")
+    pg.select_option('#cable-type-select', 'antenna')
+    pg.evaluate("handleCableClick(window.__t.s1); handleCableClick(window.__t.pc)")
+    check(pg.evaluate("state.connections.length") == 0, 'la antena direccional no debe unir un switch con un PC')
+    pg.select_option('#cable-type-select', 'antenna')
+    pg.evaluate("handleCableClick(window.__t.s1); handleCableClick(window.__t.s2)")
+    check(pg.evaluate("state.connections.length === 1 && state.connections[0].cable.type === 'antenna' && linkInfo(state.connections[0]).speed === 500"), 'la antena debe unir dos switches a 500 Mbps')
+    pg.select_option('#cable-type-select', 'cat5e')
+    # la pestaña Puertos se dibuja en routers y switches
+    pg.evaluate("loadDemoTopology(); renderDevices(); document.getElementById('tour-card')?.classList.add('hidden'); document.getElementById('tour-card') && (document.getElementById('tour-card').style.display = 'none'); typeof endTour === 'function' && endTour(true);")
+    for t_ in ('router', 'switch'):
+        pg.evaluate("openDeviceModal(state.devices.find(d => d.type === '%s').id)" % t_)
+        tabs = pg.evaluate("[...document.querySelectorAll('#modal-tabs button')].map(b => b.textContent.trim())")
+        check('Puertos' in tabs, f"el modal de {t_} debe tener la pestaña Puertos ({tabs})")
+        pg.evaluate("document.getElementById('tour-card') && (document.getElementById('tour-card').style.display = 'none')")
+        pg.evaluate("() => { const dev = state.devices.find(d => d.type === '%s'); const i = [...document.querySelectorAll('#modal-tabs button')].findIndex(b => b.textContent.trim() === 'Puertos'); document.querySelectorAll('#modal-tabs button')[i].click(); }" % t_)
+        check(pg.evaluate("!!document.querySelector('#modal-body table')"), f"la pestaña Puertos de {t_} debe mostrar la tabla de puertos")
+        pg.evaluate("document.getElementById('modal-backdrop').classList.add('hidden')")
     check(not errs, 'errores de JavaScript: ' + '; '.join(errs[:3]))
     b.close()
 

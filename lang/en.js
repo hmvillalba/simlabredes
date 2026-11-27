@@ -246,6 +246,7 @@ window.I18N_DICTS.en = {
         },
         // Cards shown over the canvas and lines of the traffic log.
         cap: {
+            noAntenna: 'The antenna link between {a} and {b} is useless: {name} cannot use a directional antenna.',
             wifiRange: '{name} is out of {ap}’s range ({dist} m, maximum {range} m): no signal.',
             cableTooLong: 'The cable between {a} and {b} is {len} m long but its reach is {max} m: no signal.',
             noFiberPort: 'The fiber cable between {a} and {b} is useless: {name} has no fiber port.',
@@ -264,6 +265,7 @@ window.I18N_DICTS.en = {
             dnsWrongHost: 'The name {name} points to {real} ({ip}), not to {dest}. The page is requested from {real}.'
         },
         log: {
+            noAntenna: 'FAIL: Incompatible antenna between {a} and {b}.',
             wifiRange: 'FAIL: {name} is out of {ap}’s range.',
             cableTooLong: 'FAIL: Too-long cable between {a} and {b}.',
             noFiberPort: 'FAIL: Incompatible fiber ports between {a} and {b}.',
@@ -569,12 +571,43 @@ window.I18N_DICTS.en = {
                 title: 'WiFi, all at once',
                 story: 'Notebook_2 is far from the router with no signal, and it also needs to reach 300 Mbps once connected.',
                 hint: 'Solve it step by step: first the distance (move it closer), then the speed (standard and band). Use the diagnosis to see what is failing now.'
+            },
+            33: {
+                title: 'Too few ports',
+                story: 'The classroom switch has 4 ports and all of them are in use, but PC_5 also needs to be connected so it can talk to PC_1.',
+                hint: 'Try connecting PC_5 to the switch: if there are no free ports, open the switch’s properties, go to the Ports tab and increase the number.'
+            },
+            34: {
+                title: 'Second router as an access point',
+                story: 'A second router was added to the classroom, joined to the main one by a LAN port. The notebook joins its WiFi but cannot reach PC_Principal.',
+                hint: 'A router can work as an access point: turn off its DHCP (DHCP and WiFi tab) and leave the cable on a LAN port. That way the notebook gets its IP from the main router.'
+            },
+            35: {
+                title: 'The ISP on the wrong port',
+                story: 'The Internet provider’s cable is plugged into a LAN port of the router, and the PC cannot reach the Internet.',
+                hint: 'A router has a WAN port to connect to the Internet and several LAN ports for its network. Open the router’s Ports tab and move the Internet cable to the WAN port.'
+            },
+            36: {
+                title: 'Second router in router mode',
+                story: 'There is a second router with its own network for the classroom, but PC_Aula cannot reach the Internet.',
+                hint: 'To be a real router, its WAN port must connect to the main router (in the Ports tab move that cable to WAN). You will see it receive an IP from the router above.'
+            },
+            37: {
+                title: 'Crowded channel',
+                story: 'The neighbor’s router is very close and uses the same channel as the classroom’s: the notebook has a good signal but speed is cut in half. It needs to reach 150 Mbps.',
+                hint: 'Two nearby networks on the same 2.4 GHz channel overlap. Open the classroom router’s WiFi settings (or double-click the WiFi link) and pick another channel: 1, 6 and 11 do not overlap.'
+            },
+            38: {
+                title: 'Buildings 400 m apart',
+                story: 'The second building’s switch is 400 m from the router and the Cat 6 cable linking them carries no signal.',
+                hint: 'No copper cable reaches that far (100 m). Double-click the cable and choose single-mode fiber (up to 10 km) or a directional antenna (up to 3 km, no cable).'
             }
         }
     },
 
     // Fase 3 · zona 4 — mensajes dinámicos (toasts y diagnósticos):
     toast: {
+        antennaNeedsPorts: '{name} cannot use a directional antenna: it is only used between switches, routers, servers and the Internet.',
         wifiUpdated: 'WiFi network updated: {std}, {band}.',
         fiberNeedsPorts: '{name} has no fiber port for this connection: fiber only links switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet).',
         cableUpdated: 'Cable updated: {type}, {len} m, {speed}.',
@@ -601,6 +634,11 @@ window.I18N_DICTS.en = {
         activitySolved: 'Activity solved!'
     },
     cable: {
+        reasonWifiChannel: 'it shares channel {ch} with {name}',
+        antenna: 'Directional antenna',
+        antennaHint: 'Antenna: only between network devices (switches, routers, servers, the Internet). Greyed-out devices cannot use it.',
+        noAntennaOpt: '{name} cannot use an antenna',
+        warnNoAntenna: '{name} cannot use a directional antenna: only network devices can.',
         reasonWifiDist: 'the WiFi signal is weak at {dist} m and speed drops to {speed}',
         fiberHint: 'Fiber: only between switches, multi-network routers, servers and the Internet (the WiFi router, only towards the Internet). Greyed-out devices have no fiber port.',
         newType: 'Cable type for new cables',
@@ -637,6 +675,9 @@ window.I18N_DICTS.en = {
     },
 
     wifi: {
+        channel: 'Channel',
+        limitChannel: 'limited by a shared channel',
+        warnChannel: 'Channel {ch} is shared with {name}: speed is cut in half. Use channels 1, 6 and 11 so they do not overlap.',
         title: 'WiFi link',
         standard: 'WiFi standard',
         band: 'Band',
@@ -661,7 +702,38 @@ window.I18N_DICTS.en = {
         rangeNote: 'Approximate range: {range} m (every 10 canvas pixels equal 1 meter).',
     },
 
+    ports: {
+        wan: 'WAN',
+        lan: 'LAN {n}',
+        iface: 'Interface {n}',
+        portN: 'Port {n}',
+        free: 'free',
+        count: 'Number of ports',
+        lanCount: 'LAN ports',
+        port: 'Port',
+        connectedTo: 'Connected to',
+        moveTo: 'Move to',
+        mode: 'Mode',
+        modeRouter: 'Router',
+        modeAp: 'Access point',
+        modeRouterHint: 'The WAN port connects to the Internet or to another router. The LAN ports make up the switch of its network.',
+        modeApHint: 'DHCP off and no cable on the WAN port: it works as an access point, a switch with WiFi. Devices get their IP from the main router.',
+        wanIp: 'WAN port IP',
+        noFree: 'No free ports left on {name}. You can add more from its Ports tab.',
+        hostOne: '{name} has only one port and it is already in use.',
+        cannotShrink: 'It cannot be reduced: there is a cable on port {n}.',
+        countChanged: '{name} now has {n} ports.',
+        moved: 'Cable moved to {port}.',
+        cascadeHint: 'The two routers are joined by LAN ports: if you turn off the second one’s DHCP it works as an access point. For router mode, move that end to the WAN port from the Ports tab.',
+        apIpWarn: 'As an access point, its IP ({ip}) should belong to the main router’s network (for example 192.168.1.2).',
+        cablePorts: 'Connected ports',
+    },
+
     diag: {
+        noAntenna: 'The antenna link between {a} and {b} is useless: {name} is an end device and cannot use a directional antenna.',
+        natInbound: '{name} uses NAT: connections cannot be started from outside towards its network, only out of it. Port forwarding or a VPN is needed.',
+        noWan: '{name} has no way out: its WAN port is not connected towards the Internet.',
+        wanNoIp: '{name} got no IP on its WAN port: the router above did not give it an address (check its DHCP).',
         wifiRange: '{name} is {dist} m from {ap} and its range is {range} m: no WiFi signal.',
         cableTooLong: 'The cable between {a} and {b} is {len} m long and a {type} cable only reaches {max} m: the signal does not make it. Use another type of cable (for example, fiber).',
         noFiberPort: 'The cable between {a} and {b} is fiber, but {name} has no fiber port.',
@@ -743,6 +815,7 @@ window.I18N_DICTS.en = {
     dev: {
         subtitle: 'Type: {type}{layer} | MAC: {mac}',
         tab: {
+            ports: 'Ports',
             layer: 'Layer mode (L2/L3)',
             ip: 'IP configuration',
             ipSvi: 'IP configuration / SVI',
